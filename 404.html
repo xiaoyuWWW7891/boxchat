@@ -21,7 +21,7 @@ const SITE = {
 /* 接口走同域转发：/api/* 由 Netlify 转到 Supabase，
    这样浏览器只跟本站说话，绕开部分网络里连不上的 supabase.co */
 const API = {
-  base: "https://tnnsaietkmlcyozpejwk.supabase.co/rest/v1",
+  base: "https://boxchat-1137662352.netlify.app/api",
   key: "sb_publishable_JyHzbS9-P5D-rR7cIcc6ZQ_hvyXAwtT"
 };
 </script>
@@ -177,6 +177,23 @@ input.bad{border-color:rgba(255,93,108,.75);box-shadow:0 0 0 4px rgba(255,93,108
 /* 隐藏 Netlify 浮动徽标，避免挡住底部按钮 */
 #nl-badge{display:none!important}
 
+/* 公告条 */
+.notice{
+  margin:0 0 14px;padding:12px 13px 13px;border-radius:16px;
+  background:linear-gradient(135deg, rgba(255,180,67,.15), rgba(255,120,80,.10));
+  border:1px solid rgba(255,180,67,.32);box-shadow:0 12px 30px rgba(3,7,20,.4)
+}
+.notice-head{display:flex;align-items:center;gap:8px}
+.notice-ico{font-size:15px;line-height:1}
+.notice-head b{flex:1;font-size:14px;letter-spacing:.3px;color:#ffd08a}
+.notice-x{
+  appearance:none;border:0;background:rgba(255,255,255,.09);color:#d3d9ee;
+  width:26px;height:26px;border-radius:9px;font-size:16px;line-height:1;cursor:pointer
+}
+.notice-x:active{background:rgba(255,255,255,.18)}
+.notice-body{margin-top:7px;font-size:13.5px;line-height:1.78;color:#ffe8c8;white-space:pre-wrap;word-break:break-word}
+
+
 .notice{text-align:center;padding:8px 2px 2px}
 .notice-ico{
   width:48px;height:48px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;
@@ -200,6 +217,15 @@ input.bad{border-color:rgba(255,93,108,.75);box-shadow:0 0 0 4px rgba(255,93,108
       <h1 id="brandName">BoxChat</h1>
       <p id="brandTag">QQ 官方群 · 成员入口</p>
     </div>
+  </div>
+
+  <div class="notice" id="notice" hidden>
+    <div class="notice-head">
+      <span class="notice-ico">📢</span>
+      <b id="noticeTitle">公告</b>
+      <button class="notice-x" id="noticeClose" aria-label="收起公告">×</button>
+    </div>
+    <div class="notice-body" id="noticeBody"></div>
   </div>
 
   <div class="card">
@@ -657,6 +683,26 @@ $('#modal').addEventListener('click', e=>{ if (e.target.id==='modal') e.currentT
 /* ================= 输入时清掉报错 ================= */
 ['lu','lp'].forEach(id=> $('#'+id).addEventListener('input', ()=>{ bad(id,0); setHint(id,''); }));
 ['ru','rq','rp','rp2'].forEach(id=> $('#'+id).addEventListener('input', ()=>{ bad(id,0); setHint(id,''); }));
+
+/* ================= 公告 ================= */
+async function loadNotice(){
+  try{
+    const r = await rpc('get_announcement', {});
+    if (!r || !r.ok || !r.enabled) return;
+    const body = String(r.body || '').trim();
+    if (!body) return;
+    const key = 'notice_dismiss_' + (r.updated_at || '0');
+    if (store.getItem(key) === '1') return;      // 同一版公告收起来过就不再打扰
+    $('#noticeTitle').textContent = r.title || '公告';
+    $('#noticeBody').textContent = body;
+    $('#notice').hidden = false;
+    $('#noticeClose').onclick = () => {
+      $('#notice').hidden = true;
+      try { store.setItem(key, '1'); } catch(e){}
+    };
+  }catch(e){ /* 公告失败不影响使用 */ }
+}
+loadNotice();
 
 /* ================= 启动 ================= */
 render();
