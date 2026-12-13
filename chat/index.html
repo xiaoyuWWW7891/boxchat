@@ -108,6 +108,31 @@ body{
   border-radius:12px;padding:11px 22px;font:600 14px/1 inherit;cursor:pointer
 }
 
+/* 举报 */
+.report{
+  appearance:none;border:0;background:transparent;color:#8b95b5;
+  font:11.5px/1 inherit;padding:2px 3px;cursor:pointer;text-decoration:underline;text-underline-offset:2px
+}
+.report:active{color:#ffb443}
+.modal{position:fixed;inset:0;background:rgba(3,6,15,.86);display:flex;align-items:center;justify-content:center;padding:18px;z-index:110}
+.modal[hidden]{display:none}
+.sheet{width:100%;max-width:420px;max-height:82vh;overflow:auto;background:#111a30;border:1px solid var(--line);border-radius:18px;padding:18px}
+.sheet h3{margin:0;font-size:17px}
+.sublabel{margin:15px 0 8px;font-size:12.5px;color:var(--ink2)}
+.reasons{display:flex;flex-wrap:wrap;gap:8px}
+.reasons button{appearance:none;border:1px solid var(--line);background:rgba(9,14,30,.6);color:var(--ink);
+  border-radius:11px;padding:9px 12px;font:13.5px/1 inherit;cursor:pointer}
+.reasons button.on{border-color:var(--accent);background:rgba(18,183,245,.18);color:#8fe4ff}
+.picklist{display:grid;gap:8px;max-height:190px;overflow:auto}
+.pickitem{text-align:left;appearance:none;border:1px solid var(--line);background:rgba(9,14,30,.55);color:var(--ink2);
+  border-radius:11px;padding:10px 12px;font:13px/1.5 inherit;cursor:pointer;word-break:break-word}
+.pickitem.on{border-color:var(--accent);background:rgba(18,183,245,.14);color:var(--ink)}
+.racts{display:flex;gap:10px;margin-top:16px}
+.racts button{flex:1;appearance:none;border-radius:12px;padding:12px;font:600 14.5px/1 inherit;cursor:pointer;
+  border:1px solid var(--line);background:transparent;color:var(--ink)}
+.racts button.primary{background:linear-gradient(135deg,#38d3ff,#5b8cff);color:#04121c;border:0}
+.racts button.primary[disabled]{opacity:.5;cursor:default}
+
 #toast{
   position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 76px);transform:translate(-50%,14px);
   background:rgba(16,22,42,.97);border:1px solid var(--line);color:var(--ink);
@@ -142,6 +167,26 @@ body{
 <div class="viewer" id="viewer" hidden>
   <img id="viewerImg" alt="图片">
   <button id="viewerClose">关闭</button>
+</div>
+
+<div class="modal" id="reportModal" hidden>
+  <div class="sheet">
+    <h3>举报内容</h3>
+    <p class="sublabel">1. 选择举报理由</p>
+    <div class="reasons" id="reasonList">
+      <button data-reason="色情低俗">色情低俗</button>
+      <button data-reason="暴力血腥">暴力血腥</button>
+      <button data-reason="辱骂攻击">辱骂攻击</button>
+      <button data-reason="广告诈骗">广告诈骗</button>
+      <button data-reason="其他违规">其他违规</button>
+    </div>
+    <p class="sublabel">2. 选择要举报的发言</p>
+    <div class="picklist" id="pickList"></div>
+    <div class="racts">
+      <button id="reportCancel">取消</button>
+      <button class="primary" id="reportSubmit" disabled>提交举报</button>
+    </div>
+  </div>
 </div>
 
 <div id="toast"></div>
@@ -232,6 +277,7 @@ function addMessage(m, scroll){
   const el = document.createElement('div');
   el.className = 'msg' + (mine ? ' mine' : '');
   el.dataset.id = m.id;
+  el.dataset.user = m.username;
 
   const t = new Date(m.created_at);
   const time = isNaN(t) ? '' : t.toLocaleTimeString('zh-CN', { hour:'2-digit', minute:'2-digit' });
@@ -240,7 +286,9 @@ function addMessage(m, scroll){
   html += '<div class="who" style="color:' + nameColor(m.username) + '">' + esc(m.username) + (mine ? ' <span class="mytag">我</span>' : '') + '</div>';
   if (m.thumb) html += '<img class="thumb" data-id="' + m.id + '" src="' + esc(m.thumb) + '" alt="图片">';
   if (m.body) html += '<div class="bubble">' + esc(m.body) + '</div>';
-  html += '<div class="time">' + time + (mine ? ' <button class="recall" data-id="' + m.id + '">撤回</button>' : '') + '</div>';
+  html += '<div class="time">' + time + (mine
+    ? ' <button class="recall" data-id="' + m.id + '">撤回</button>'
+    : ' <button class="report" data-id="' + m.id + '">举报</button>') + '</div>';
 
   el.innerHTML = html;
   listEl.appendChild(el);
@@ -250,6 +298,9 @@ function addMessage(m, scroll){
 
   const rc = el.querySelector('.recall');
   if (rc) rc.addEventListener('click', ()=> doRecall(m.id));
+
+  const rp = el.querySelector('.report');
+  if (rp) rp.addEventListener('click', ()=> openReport(m.username, Number(m.id)));
 
   if (scroll) scrollBottom();
   if (m.id > lastId) lastId = m.id;
@@ -274,6 +325,78 @@ async function doRecall(id){
     toast('撤回失败：' + e.message, 'err');
   }
 }
+
+/* ---------- 举报 ---------- */
+const reportModal = $('#reportModal');
+let rpReason = '', rpMsgId = null;
+
+function refreshReportState(){
+  $('#reportSubmit').disabled = !(rpReason && rpMsgId);
+}
+
+function openReport(user, msgId){
+  rpReason = '';
+  rpMsgId = msgId || null;
+  document.querySelectorAll('#reasonList button').forEach(b=>b.classList.remove('on'));
+
+  const list = $('#pickList');
+  list.innerHTML = '';
+  const msgs = [...listEl.querySelectorAll('.msg')].filter(el => el.dataset.user === user);
+  msgs.forEach(el => {
+    const id = Number(el.dataset.id);
+    const bubble = el.querySelector('.bubble');
+    const text = bubble ? bubble.textContent : '[图片]';
+    const b = document.createElement('button');
+    b.className = 'pickitem' + (id === rpMsgId ? ' on' : '');
+    b.dataset.mid = id;
+    b.textContent = text.slice(0, 60) || '[图片]';
+    b.addEventListener('click', ()=>{
+      rpMsgId = id;
+      list.querySelectorAll('.pickitem').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+      refreshReportState();
+    });
+    list.appendChild(b);
+  });
+
+  refreshReportState();
+  reportModal.hidden = false;
+}
+
+document.querySelectorAll('#reasonList button').forEach(b => {
+  b.addEventListener('click', ()=>{
+    rpReason = b.dataset.reason;
+    document.querySelectorAll('#reasonList button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    refreshReportState();
+  });
+});
+
+$('#reportCancel').addEventListener('click', ()=>{ reportModal.hidden = true; });
+reportModal.addEventListener('click', e=>{ if (e.target === reportModal) reportModal.hidden = true; });
+
+$('#reportSubmit').addEventListener('click', async ()=>{
+  if (!rpReason || !rpMsgId) return;
+  const btn = $('#reportSubmit');
+  btn.disabled = true;
+  btn.textContent = '提交中…';
+  try{
+    const r = await rpc('chat_report', { p_reporter: myName, p_message_id: rpMsgId, p_reason: rpReason });
+    if (!r || !r.ok){ toast((r && r.error) || '举报失败', 'err'); return; }
+    reportModal.hidden = true;
+    if (r.hidden){
+      removeMessage(rpMsgId);
+      toast('举报成功，这条消息含违规内容，已自动隐藏', 'err');
+    }else{
+      toast('举报已提交，管理员会尽快处理');
+    }
+  }catch(e){
+    toast('举报失败：' + e.message, 'err');
+  }finally{
+    btn.textContent = '提交举报';
+    refreshReportState();
+  }
+});
 
 function emptyHint(){
   if (listEl.querySelector('.msg')) return;
