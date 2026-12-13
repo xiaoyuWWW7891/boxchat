@@ -147,26 +147,6 @@ button{font:inherit}
 /* 隐藏 Netlify 浮动徽标，避免挡住底部按钮 */
 #nl-badge{display:none!important}
 
-/* 公告编辑 */
-.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:14px}
-.panel-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.panel-head b{flex:1;font-size:14.5px}
-.panel input[type=text],.panel textarea{
-  width:100%;appearance:none;background:rgba(9,14,30,.6);border:1px solid var(--line);
-  border-radius:11px;color:var(--ink);font:15px/1.5 inherit;padding:11px 12px;outline:none;margin-bottom:9px
-}
-.panel textarea{min-height:96px;resize:vertical;line-height:1.6}
-.panel input[type=text]:focus,.panel textarea:focus{border-color:rgba(18,183,245,.6)}
-.panel .save{width:100%;appearance:none;border:0;border-radius:12px;padding:13px;cursor:pointer;
-  font:700 15px/1 inherit;color:#04121c;background:linear-gradient(135deg,#38d3ff,#5b8cff)}
-.panel-tip{margin:8px 0 0;font-size:11.5px;color:#6d7899;text-align:center}
-.switch{position:relative;display:inline-block;width:46px;height:26px;flex:none}
-.switch input{opacity:0;width:0;height:0}
-.switch span{position:absolute;inset:0;background:rgba(255,255,255,.14);border-radius:999px;transition:.2s;cursor:pointer}
-.switch span:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
-.switch input:checked + span{background:linear-gradient(135deg,#38d3ff,#5b8cff)}
-.switch input:checked + span:before{transform:translateX(20px)}
-
 </style>
 </head>
 <body>
@@ -192,17 +172,6 @@ button{font:inherit}
       <button id="logout">退出</button>
     </div>
   </header>
-
-  <section class="panel" id="noticePanel">
-    <div class="panel-head">
-      <b>站点公告</b>
-      <label class="switch"><input type="checkbox" id="nEnabled"><span></span></label>
-    </div>
-    <input type="text" id="nTitle" placeholder="标题（留空就是「公告」）" maxlength="40">
-    <textarea id="nBody" placeholder="公告内容，支持换行" maxlength="600"></textarea>
-    <button class="save" id="nSave">保存公告</button>
-    <p class="panel-tip" id="nTip">保存后前台立刻生效，关掉开关就是不显示</p>
-  </section>
 
   <div class="stats">
     <div class="stat"><span>总注册</span><b id="s-total">—</b></div>
@@ -312,7 +281,6 @@ async function doLogin(pw){
     $('#gate').hidden = true;
     $('#app').hidden = false;
     await reload(true);
-    await loadNotice();
     return true;
   }catch(e){
     toast('连不上服务器：' + e.message, 'err');
@@ -471,47 +439,12 @@ $('#pwSave').addEventListener('click', async () => {
 });
 
 
-/* ====== 公告 ====== */
-async function loadNotice(){
-  try{
-    const r = await rpc('get_announcement', {});
-    if (!r || !r.ok) return;
-    $('#nEnabled').checked = !!r.enabled;
-    $('#nTitle').value = r.title || '';
-    $('#nBody').value = r.body || '';
-    $('#nTip').textContent = r.updated_at
-      ? '上次保存：' + new Date(r.updated_at).toLocaleString('zh-CN')
-      : '还没写过公告';
-  }catch(e){}
-}
-$('#nSave').addEventListener('click', async () => {
-  const enabled = $('#nEnabled').checked;
-  const title = $('#nTitle').value.trim();
-  const body = $('#nBody').value.trim();
-  if (enabled && !body){ toast('开关开着的话，内容不能空', 'err'); return; }
-  const btn = $('#nSave');
-  btn.disabled = true; btn.textContent = '保存中…';
-  try{
-    const r = await rpc('admin_set_announcement', {
-      p_password: getPw(), p_enabled: enabled, p_title: title, p_body: body
-    });
-    if (!r.ok){ toast(r.error || '保存失败', 'err'); return; }
-    toast(enabled ? '公告已发布' : '公告已关闭', 'ok');
-  }catch(e){
-    toast('连不上服务器：' + e.message, 'err');
-  }finally{
-    btn.disabled = false; btn.textContent = '保存公告';
-    await loadNotice();
-  }
-});
-
 /* ====== 启动 ====== */
 (async function boot(){
   if (getPw()){
     $('#gate').hidden = true;
     $('#app').hidden = false;
     await reload(true);
-    await loadNotice();
   }
 })();
 </script>
