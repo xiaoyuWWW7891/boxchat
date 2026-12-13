@@ -571,6 +571,16 @@ $('#kickedOk').addEventListener('click', ()=>{ kickedState = null; render(); go(
 const RE_USER = /^[\u4e00-\u9fa5A-Za-z0-9_]{3,16}$/;
 const RE_QQ = /^\d{5,12}$/;
 
+/* 违禁词：这里只做即时提示，真正把关在服务端 register_user 里 */
+const BAD_WORDS = ['操','艹','肏','屌','逼','屄','妈的','他妈','你妈','尼玛','妈逼',
+  '傻逼','煞笔','沙比','鸡巴','几把','鸡吧','骚','婊子','贱人','妓女','嫖','强奸','杂种',
+  '畜生','王八蛋','日你','干你','草泥马','卧槽','fuck','shit','bitch','dick','cock',
+  'pussy','cunt','whore','slut','bastard','porn','nigger','cnm','nmsl','tmd','wcnm','nmb','sb'];
+function hitBadWord(name){
+  const low = String(name || '').toLowerCase();
+  return BAD_WORDS.some(w => low.indexOf(w) >= 0);
+}
+
 function checkLogin(){
   let ok = true;
   const u = $('#lu').value.trim(), p = $('#lp').value;
@@ -620,6 +630,7 @@ $('#btnReg').addEventListener('click', async ()=>{
   const name = $('#ru').value.trim(), qq = $('#rq').value.trim(), pw = $('#rp').value, pw2 = $('#rp2').value;
   let ok = true;
   if (!RE_USER.test(name)){ setHint('ru','3–16 位，只能用中文、字母、数字、下划线'); bad('ru',1); ok = false; }
+  else if (hitBadWord(name)){ setHint('ru','用户名包含不合适的词，换一个吧'); bad('ru',1); ok = false; }
   else { setHint('ru'); bad('ru',0); }
   if (!qq){ setHint('rq','请填写你的 QQ 号'); bad('rq',1); ok = false; }
   else if (!RE_QQ.test(qq)){ setHint('rq','QQ 号是 5–12 位数字'); bad('rq',1); ok = false; }
