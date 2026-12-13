@@ -253,6 +253,19 @@ input.bad{border-color:rgba(255,93,108,.75);box-shadow:0 0 0 4px rgba(255,93,108
         <button class="btn ghost danger" id="toDelete" style="margin-bottom:12px">注销账号</button>
         <button class="btn" data-go="channel">加入官方QQ群</button>
       </div>
+
+      <div id="kicked" hidden>
+        <div class="notice">
+          <div class="notice-ico">!</div>
+          <h3 id="kickedTitle">账号已被停用</h3>
+          <p id="kickedMsg">这个账号已被管理员停用，无法继续使用。</p>
+          <p>如果你认为这是误操作，可以到官方 QQ 群找管理员申诉。</p>
+          <div class="notice-acts">
+            <button class="btn ghost" id="kickedOk">知道了</button>
+            <button class="btn" data-go="channel">去官方QQ群</button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- 注册 -->
@@ -412,6 +425,7 @@ document.querySelectorAll('[data-eye]').forEach(btn=>{
 
 /* ================= 账号（Supabase 云端数据库）================= */
 const SESS_KEY = 'oc_session_v1';
+let kickedState = null;   /* null | 'banned' | 'gone'：被管理员停用或删除 */
 
 /* 浏览器禁掉 localStorage 时的内存兜底 */
 let memSession = null;
@@ -471,6 +485,7 @@ async function rpc(fn, body){
 }
 
 function saveSession(u, persist = true){
+  kickedState = null;
   if (persist){ memSession = null; store.setItem(SESS_KEY, JSON.stringify(u)); }
   else { memSession = u; store.removeItem(SESS_KEY); }
 }
@@ -483,8 +498,11 @@ function currentUser(){
 /* ================= 登录状态渲染 ================= */
 function render(){
   const u = currentUser();
-  $('#loginForm').style.display = u ? 'none' : 'block';
-  $('#loginDone').style.display = u ? 'block' : 'none';
+  const kicked = !!kickedState;
+  $('#loginForm').style.display = (u || kicked) ? 'none' : 'block';
+  $('#loginDone').style.display = (u && !kicked) ? 'block' : 'none';
+  const kbox = $('#kicked');
+  if (kbox) kbox.hidden = !kicked;
 
   /* 已登录时不给注册入口，提示先退出或注销 */
   const regForm = $('#registerForm');
@@ -509,6 +527,45 @@ document.querySelectorAll('[data-logout]').forEach(b=>{
     dropSession(); render(); toast('已退出登录');
   });
 });
+
+/* ================= 会话有效性检查：被停用或删除立刻踢下线 ================= */
+let sessionTimer = null;
+
+function applyKicked(kind){
+  if (kickedState === kind) return;
+  kickedState = kind;
+  dropSession();
+  render();
+  const t = $('#kickedTitle'), m = $('#kickedMsg');
+  if (t) t.textContent = kind === 'gone' ? '账号已被删除' : '账号已被停用';
+  if (m) m.textContent = kind === 'gone'
+    ? '这个账号已经不存在了（可能被管理员删除，也可能已经你自己注销过）。'
+    : '这个账号已被管理员停用（冻结），现在无法继续使用。';
+  go('login');
+  toast(kind === 'gone' ? '账号已被删除' : '账号已被停用', 'err');
+}
+
+async function verifySession(){
+  if (kickedState) return;
+  const u = currentUser();
+  if (!u || !u.username) return;
+  try{
+    const r = await rpc('session_check', { p_username: u.username });
+    if (!r || !r.ok) return;
+    if (r.status === 'banned') applyKicked('banned');
+    else if (r.status === 'gone') applyKicked('gone');
+  }catch(e){ /* 网络抖动时不踢人 */ }
+}
+
+function startSessionWatch(){
+  verifySession();
+  if (sessionTimer) clearInterval(sessionTimer);
+  sessionTimer = setInterval(verifySession, 60000);
+  document.addEventListener('visibilitychange', ()=>{ if (!document.hidden) verifySession(); });
+  window.addEventListener('focus', verifySession);
+}
+
+$('#kickedOk').addEventListener('click', ()=>{ kickedState = null; render(); go('login'); });
 
 /* ================= 表单校验 ================= */
 const RE_USER = /^[\u4e00-\u9fa5A-Za-z0-9_]{3,16}$/;
@@ -660,6 +717,7 @@ $('#modal').addEventListener('click', e=>{ if (e.target.id==='modal') e.currentT
 
 /* ================= 启动 ================= */
 render();
+startSessionWatch();
 
 /* 路径直达：/qq、/group、/<群号> 打开就是「官方QQ群」那一块 */
 const path = location.pathname.replace(/\/+$/, '');
