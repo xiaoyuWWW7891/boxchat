@@ -163,6 +163,23 @@ button{font:inherit}
   color:var(--ink);border-radius:11px;padding:10px;font:600 13px/1 inherit;cursor:pointer}
 .cp-acts button.danger{color:#ff9aa5;border-color:rgba(255,93,108,.35)}
 
+/* 举报 */
+.reports{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:14px}
+.rp-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.rp-head b{font-size:14.5px}
+.rp-head span{font-size:12.5px;color:var(--ink2)}
+.rp-list{display:grid;gap:10px}
+.rp-item{border:1px solid var(--line);border-radius:12px;padding:11px;background:rgba(9,14,30,.45)}
+.rp-item.handled{opacity:.55}
+.rp-meta{font-size:11.5px;color:var(--ink2);line-height:1.6}
+.rp-meta b{color:var(--ink)}
+.rp-body{margin:7px 0 0;font-size:13px;color:var(--ink);line-height:1.55;word-break:break-word}
+.rp-hits{margin:6px 0 0;font-size:11.5px;color:#ffb443}
+.rp-acts{display:flex;gap:8px;margin-top:9px}
+.rp-acts button{flex:1;appearance:none;border:1px solid var(--line);background:transparent;color:var(--ink);
+  border-radius:10px;padding:8px;font:600 12.5px/1 inherit;cursor:pointer}
+.rp-acts button.danger{color:#ff9aa5;border-color:rgba(255,93,108,.35)}
+
 </style>
 </head>
 <body>
@@ -200,6 +217,14 @@ button{font:inherit}
       <button id="cpClean">清理 30 天前</button>
       <button id="cpWipe" class="danger">清空全部</button>
     </div>
+  </section>
+
+  <section class="reports" id="reportPanel" hidden>
+    <div class="rp-head">
+      <b>举报</b>
+      <span id="rpCount">—</span>
+    </div>
+    <div class="rp-list" id="rpList"></div>
   </section>
 
   <div class="stats">
@@ -246,6 +271,9 @@ const API = {
 };
 
 const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s)
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+  .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const toast = (m, t='') => {
   const el = $('#toast'); el.textContent = m; el.className = 'on ' + t;
   clearTimeout(toast._t); toast._t = setTimeout(()=>{ el.className = ''; }, 2200);
@@ -311,6 +339,7 @@ async function doLogin(pw){
     $('#app').hidden = false;
     await reload(true);
     loadChatStats();
+    loadReports();
     return true;
   }catch(e){
     toast('连不上服务器：' + e.message, 'err');
@@ -510,6 +539,58 @@ $('#cpWipe').addEventListener('click', async ()=>{
   loadChatStats();
 });
 
+/* ====== 举报 ====== */
+function fmtTime(s){
+  if (!s) return '';
+  const d = new Date(s);
+  return isNaN(d) ? '' : d.toLocaleString('zh-CN', { month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' });
+}
+
+async function loadReports(){
+  try{
+    const r = await rpc('admin_reports', { p_password: getPw() });
+    if (!r || !r.ok) return;
+    const list = r.reports || [];
+    const openCount = list.filter(x => !x.handled).length;
+    $('#rpCount').textContent = openCount ? (openCount + ' 条待处理') : (list.length ? '没有待处理' : '暂无举报');
+    $('#reportPanel').hidden = !list.length;
+
+    const box = $('#rpList');
+    box.innerHTML = '';
+    list.slice(0, 20).forEach(x => {
+      const el = document.createElement('div');
+      el.className = 'rp-item' + (x.handled ? ' handled' : '');
+      const body = x.gone ? '（消息已被删除）' : (x.body || '（图片消息）');
+      el.innerHTML =
+        '<div class="rp-meta"><b>' + esc(x.reporter) + '</b> 举报 <b>' + esc(x.message_user) + '</b>' +
+        ' · 理由：' + esc(x.reason) + ' · ' + fmtTime(x.created_at) +
+        (x.handled ? ' · 已处理' : '') + '</div>' +
+        '<p class="rp-body">' + esc(body) + '</p>' +
+        (x.hits ? '<p class="rp-hits">命中违禁词：' + esc(x.hits) + '</p>' : '') +
+        (x.handled ? '' :
+          '<div class="rp-acts">' +
+          '<button class="danger" data-act="delete" data-id="' + x.id + '">删除这条消息</button>' +
+          '<button data-act="keep" data-id="' + x.id + '">判为无违规</button></div>');
+      box.appendChild(el);
+    });
+
+    box.querySelectorAll('button[data-act]').forEach(b => {
+      b.addEventListener('click', async ()=>{
+        const act = b.dataset.act;
+        if (act === 'delete' && !confirm('删除这条消息？不可恢复')) return;
+        b.disabled = true;
+        const rr = await rpc('admin_report_act', { p_password: getPw(), p_id: Number(b.dataset.id), p_action: act });
+        toast(rr && rr.ok ? (act === 'delete' ? '已删除该消息' : '已判为无违规，恢复显示') : ((rr && rr.error) || '操作失败'),
+              rr && rr.ok ? 'ok' : 'err');
+        loadReports();
+        loadChatStats();
+      });
+    });
+  }catch(e){
+    $('#rpCount').textContent = '读取失败';
+  }
+}
+
 /* ====== 启动 ====== */
 (async function boot(){
   if (getPw()){
@@ -517,6 +598,7 @@ $('#cpWipe').addEventListener('click', async ()=>{
     $('#app').hidden = false;
     await reload(true);
     loadChatStats();
+    loadReports();
   }
 })();
 </script>
