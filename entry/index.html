@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0c0b13">
-<title>BoxChat·成员入口</title>
+<title>AI交流引导页</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; }
@@ -125,7 +125,8 @@
   }
   .icon svg { width: 100%; height: 100%; display: block; }
   .icon.ai { background: linear-gradient(145deg, #2b2f55, #1d2038); }
-  .icon.qq { background: #12b7f5; }
+  .icon.qq { background: #ffffff; }
+  .icon.qq img { width: 100%; height: 100%; display: block; object-fit: cover; }
   .icon.cs { background: #07c160; }
   .meta { flex: 1; min-width: 0; }
   .meta .title {
@@ -156,6 +157,25 @@
     justify-content: center;
   }
   .chev svg { width: 18px; height: 18px; }
+  .clock {
+    margin-top: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 14px;
+    color: #838194;
+    letter-spacing: .5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .clock .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 8px rgba(74, 222, 128, .7);
+  }
+  .clock #bjTime { color: #b9b7c9; }
   @media (max-width: 360px) {
     .wrap { padding-left: 12px; padding-right: 12px; }
     .card { padding: 15px 14px; gap: 13px; }
@@ -173,7 +193,7 @@
           <img src="avatar.jpg" alt="BoxChat" width="136" height="136">
         </div>
       </div>
-      <h1>BoxChat·成员入口</h1>
+      <h1>AI交流引导页</h1>
       <p class="subtitle">永久引导页</p>
     </header>
 
@@ -208,22 +228,7 @@
       <!-- QQ群 -->
       <a class="card" href="https://qm.qq.com/q/4xOh00pC3e" target="_blank" rel="noopener">
         <span class="icon qq" aria-hidden="true">
-          <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
-            <!-- 简化企鹅 -->
-            <ellipse cx="30" cy="34" rx="16" ry="18" fill="#fff"/>
-            <circle cx="30" cy="21" r="12.5" fill="#fff"/>
-            <ellipse cx="24.6" cy="19.6" rx="1.9" ry="2.8" fill="#1b1b1f"/>
-            <ellipse cx="35.4" cy="19.6" rx="1.9" ry="2.8" fill="#1b1b1f"/>
-            <path d="M27.2 24.3 Q30 22.6 32.8 24.3 Q31.6 27.8 30 27.9 Q28.4 27.8 27.2 24.3 Z" fill="#ffb22e"/>
-            <!-- 围巾 -->
-            <path d="M18 30 Q30 35.5 42 30 L42 34.5 Q30 40 18 34.5 Z" fill="#e8473f"/>
-            <path d="M38.5 33 Q42.5 36 42.5 44 L38 44.5 Q37.5 37.5 35 34.5 Z" fill="#e8473f"/>
-            <!-- 肚子 -->
-            <ellipse cx="30" cy="41" rx="9.5" ry="9.5" fill="rgba(18,183,245,.14)"/>
-            <!-- 脚 -->
-            <ellipse cx="23" cy="53" rx="5.5" ry="2.6" fill="#ffb22e"/>
-            <ellipse cx="37" cy="53" rx="5.5" ry="2.6" fill="#ffb22e"/>
-          </svg>
+          <img src="qq.jpg" alt="QQ" width="58" height="58">
         </span>
         <span class="meta">
           <span class="title">QQ群</span>
@@ -246,13 +251,19 @@
         </span>
         <span class="meta">
           <span class="title">客服</span>
-          <span class="desc">加QQ 3900153172 · 秒回复</span>
+          <span class="desc">加QQ 3900153172</span>
         </span>
         <span class="chev" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>
         </span>
       </a>
     </nav>
+
+    <div class="clock" aria-label="北京标准时间">
+      <span class="dot" aria-hidden="true"></span>
+      <span>北京标准时间</span>
+      <span id="bjTime">--:--:--</span>
+    </div>
   </main>
 
 <script>
@@ -274,6 +285,25 @@
         window.addEventListener('pagehide', function () { clearTimeout(fallback); }, { once: true });
       });
     }
+  })();
+
+  // 北京标准时间（实时）
+  (function () {
+    var el = document.getElementById('bjTime');
+    if (!el) return;
+    var fmt = new Intl.DateTimeFormat('zh-CN', {
+      timeZone: 'Asia/Shanghai',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+      hour12: false
+    });
+    function tick() {
+      var p = {};
+      fmt.formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+      el.textContent = p.year + '-' + p.month + '-' + p.day + ' ' + p.hour + ':' + p.minute + ':' + p.second;
+    }
+    tick();
+    setInterval(tick, 1000);
   })();
 </script>
 </body>
