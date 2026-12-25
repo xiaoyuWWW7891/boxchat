@@ -81,7 +81,7 @@ a{color:var(--accent);text-decoration:none}
 .field label{display:block;font-size:13px;color:var(--ink2);margin-bottom:7px;letter-spacing:.3px}
 .box{position:relative;display:flex;align-items:center}
 .box .ico{position:absolute;left:13px;width:19px;height:19px;opacity:.55;pointer-events:none}
-input[type=text],input[type=password],input[type=tel]{
+input[type=text],input[type=password],input[type=tel],input[type=email]{
   width:100%;appearance:none;background:rgba(9,14,30,.55);border:1px solid var(--line);
   border-radius:13px;color:var(--ink);font:16px/1 inherit;padding:14px 44px;
   transition:border-color .18s,box-shadow .18s,background .18s;outline:none
@@ -212,9 +212,12 @@ input.bad{border-color:rgba(255,93,108,.75);box-shadow:0 0 0 4px rgba(255,93,108
 .cap-msg.ok{color:#31d0a5}
 .cap-msg.err{color:#ff9aa5}
 
-.codeimg{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:104px;height:38px;border-radius:9px;
-  cursor:pointer;border:1px solid rgba(255,255,255,.16);background:#0d1830;display:block;touch-action:manipulation}
-.box.code input{padding-right:120px}
+.sendcode{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;border-radius:9px;
+  background:rgba(18,183,245,.18);color:#8fe4ff;font:600 13px/1 inherit;padding:11px 12px;cursor:pointer;
+  white-space:nowrap;min-width:98px;text-align:center}
+.sendcode:active{background:rgba(18,183,245,.3)}
+.sendcode:disabled{opacity:.55;cursor:default}
+.box.code input{padding-right:124px}
 </style>
 </head>
 <body>
@@ -327,13 +330,21 @@ input.bad{border-color:rgba(255,93,108,.75);box-shadow:0 0 0 4px rgba(255,93,108
         <div class="hint" id="rp2-hint"></div>
       </div>
       <div class="field">
-        <label for="rc">验证码</label>
+        <label for="remail">邮箱 <span style="color:#ff9aa5">用于接收验证码</span></label>
+        <div class="box">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="5.5" width="17" height="13" rx="2.8"/><path d="M4.5 7.5 12 13l7.5-5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <input id="remail" type="email" placeholder="例如 123456@qq.com" autocomplete="email" autocapitalize="off" spellcheck="false">
+        </div>
+        <div class="hint" id="remail-hint"></div>
+      </div>
+      <div class="field">
+        <label for="rcode">邮箱验证码</label>
         <div class="box code">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 12h12M12 6v12" stroke-linecap="round" opacity=".4"/><rect x="3.5" y="5" width="17" height="14" rx="3.2"/></svg>
-          <input id="rc" type="text" placeholder="4 位验证码" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false">
-          <canvas class="codeimg" id="rcCanvas" width="208" height="76" title="点击刷新验证码" aria-label="点击刷新验证码"></canvas>
+          <input id="rcode" type="text" inputmode="numeric" placeholder="6 位数字验证码" maxlength="6" autocomplete="one-time-code">
+          <button type="button" class="sendcode" id="btnSendCode">发送验证码</button>
         </div>
-        <div class="hint" id="rc-hint"></div>
+        <div class="hint" id="rcode-hint"></div>
       </div>
       <label class="check" style="margin:2px 0 18px;font-size:13px">
         <input type="checkbox" id="agree"> 我已阅读并同意 <a href="#" data-modal="terms">《用户协议》</a>
@@ -564,7 +575,7 @@ function render(){
     $('#ava2').textContent = label.slice(0,1).toUpperCase();
     $('#who2').textContent = label;
     const when = u.created_at ? new Date(u.created_at).toLocaleDateString('zh-CN') : '';
-    $('#whoSub2').textContent = '账号 ' + label + (u.qq ? ' · QQ ' + u.qq : '') + (when ? ' · ' + when : '');
+    $('#whoSub2').textContent = '账号 ' + label + (u.email ? ' · ' + u.email : '') + (when ? ' · ' + when : '');
   }
 }
 $('#toDelete').addEventListener('click', ()=>{ location.href = 'delete.html'; });
@@ -816,63 +827,94 @@ const CAP = (()=>{
   return { open, close };
 })();
 
-/* ---------- 图形验证码 ---------- */
-const REG_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-let regCode = '';
-function refreshRegCode(){
-  const c = document.getElementById('rcCanvas');
-  if (!c) return;
-  const ctx = c.getContext('2d'), W = c.width, H = c.height;
-  ctx.clearRect(0, 0, W, H);
-  const g = ctx.createLinearGradient(0, 0, W, H);
-  g.addColorStop(0, '#132a52'); g.addColorStop(0.55, '#231a4d'); g.addColorStop(1, '#10213c');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  // 干扰曲线
-  for (let i = 0; i < 5; i++){
-    ctx.strokeStyle = 'hsla(' + Math.floor(Math.random()*360) + ',85%,72%,.55)';
-    ctx.lineWidth = 2 + Math.random()*2;
-    ctx.beginPath();
-    ctx.moveTo(Math.random()*W, Math.random()*H);
-    ctx.bezierCurveTo(Math.random()*W, Math.random()*H, Math.random()*W, Math.random()*H, Math.random()*W, Math.random()*H);
-    ctx.stroke();
-  }
-  regCode = '';
-  for (let i = 0; i < 4; i++) regCode += REG_CODE_CHARS[Math.floor(Math.random()*REG_CODE_CHARS.length)];
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  regCode.split('').forEach((ch, i) => {
-    ctx.save();
-    ctx.translate(28 + i*50, H/2 + (Math.random()*12 - 6));
-    ctx.rotate((Math.random()*0.5 - 0.25));
-    ctx.font = '900 48px -apple-system, "Segoe UI", Arial, sans-serif';
-    ctx.fillStyle = 'hsl(' + Math.floor(Math.random()*360) + ',90%,78%)';
-    ctx.fillText(ch, 0, 0);
-    ctx.restore();
-  });
-  // 噪点
-  for (let i = 0; i < 55; i++){
-    ctx.fillStyle = 'rgba(255,255,255,' + (0.15 + Math.random()*0.35) + ')';
-    ctx.beginPath();
-    ctx.arc(Math.random()*W, Math.random()*H, 1 + Math.random()*2, 0, 7);
-    ctx.fill();
-  }
+/* ---------- 邮箱验证码（Supabase Auth OTP + QQ 邮箱 SMTP） ---------- */
+const AUTH_BASE = 'https://tnnsaietkmlcyozpejwk.supabase.co/auth/v1';
+const RE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+let emailVerifiedFor = '';
+let codeCooldownTimer = null;
+
+function authPost(path, body){
+  return timeoutFetch(AUTH_BASE + path, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'apikey': API.key,
+      'Authorization': 'Bearer ' + API.key
+    },
+    body: JSON.stringify(body || {})
+  }, 20000);
 }
-document.getElementById('rcCanvas').addEventListener('click', ()=>{ refreshRegCode(); $('#rc').value=''; setHint('rc'); bad('rc',0); });
-$('#rc').addEventListener('input', e=>{ e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,''); });
-refreshRegCode();
+
+function startCodeCooldown(sec){
+  const btn = $('#btnSendCode');
+  if (codeCooldownTimer) clearInterval(codeCooldownTimer);
+  let left = sec;
+  btn.disabled = true;
+  btn.textContent = left + 's 后重发';
+  codeCooldownTimer = setInterval(()=>{
+    left--;
+    if (left <= 0){
+      clearInterval(codeCooldownTimer); codeCooldownTimer = null;
+      btn.disabled = false; btn.textContent = '重新发送';
+    } else {
+      btn.textContent = left + 's 后重发';
+    }
+  }, 1000);
+}
+
+$('#btnSendCode').addEventListener('click', async ()=>{
+  const email = $('#remail').value.trim().toLowerCase();
+  if (!RE_EMAIL.test(email)){
+    setHint('remail','请输入正确的邮箱，例如 123456@qq.com'); bad('remail',1);
+    $('#remail').focus();
+    return;
+  }
+  setHint('remail'); bad('remail',0);
+  const btn = $('#btnSendCode');
+  if (btn.disabled) return;
+  btn.disabled = true; btn.textContent = '发送中…';
+  try{
+    const res = await authPost('/otp', { email, create_user: true });
+    let data = null;
+    try { data = await res.json(); } catch(e){}
+    if (!res.ok){
+      let m = (data && (data.msg || data.error_description || data.error || data.message)) || ('发送失败 ' + res.status);
+      if (res.status === 429) m = '发送太频繁，请稍后再试';
+      else if (/invalid|email/i.test(m) && res.status === 422) m = '邮箱格式不正确';
+      throw new Error(m);
+    }
+    toast('验证码已发送到 ' + email + '，请查收（可能在垃圾箱）', 'ok');
+    startCodeCooldown(60);
+    $('#rcode').focus();
+  }catch(e){
+    setHint('rcode', e.message);
+    toast('发送失败：' + e.message, 'err');
+    btn.disabled = false; btn.textContent = '发送验证码';
+  }
+});
+
+$('#remail').addEventListener('input', ()=>{
+  emailVerifiedFor = '';
+});
+$('#rcode').addEventListener('input', e=>{
+  e.target.value = e.target.value.replace(/\D/g,'').slice(0,6);
+  emailVerifiedFor = '';
+});
 
 async function doRegister(){
-  const name = $('#ru').value.trim(), pw = $('#rp').value;
+  const name = $('#ru').value.trim(), email = $('#remail').value.trim().toLowerCase(), pw = $('#rp').value;
   const btn = $('#btnReg'); btn.classList.add('loading'); btn.disabled = true;
   try{
-    const data = await rpc('register_user', { p_username: name, p_qq: '', p_password: pw });
+    const data = await rpc('register_user', { p_username: name, p_qq: '', p_password: pw, p_email: email });
     if (!data.ok){
       if (/用户名/.test(data.error)) { setHint('ru', data.error); bad('ru',1); }
+      else if (/邮箱/.test(data.error)) { setHint('remail', data.error); bad('remail',1); }
       toast(data.error, 'err');
       return;
     }
     saveSession(data.user, true);
-    $('#rp').value = ''; $('#rp2').value = ''; $('#rc').value = ''; $('#agree').checked = false;
-    refreshRegCode(); setHint('rc'); bad('rc',0);
+    $('#rp').value = ''; $('#rp2').value = ''; $('#remail').value = ''; $('#rcode').value = ''; $('#agree').checked = false;
+    emailVerifiedFor = ''; setHint('remail'); bad('remail',0); setHint('rcode'); bad('rcode',0);
     render(); go('login');
     toast('注册成功，已自动登录', 'ok');
   }catch(e){
@@ -882,22 +924,45 @@ async function doRegister(){
   }
 }
 
-$('#btnReg').addEventListener('click', ()=>{
-  const name = $('#ru').value.trim(), pw = $('#rp').value, pw2 = $('#rp2').value, code = $('#rc').value.trim().toUpperCase();
+$('#btnReg').addEventListener('click', async ()=>{
+  const name = $('#ru').value.trim(), email = $('#remail').value.trim().toLowerCase(), pw = $('#rp').value, pw2 = $('#rp2').value, code = $('#rcode').value.trim();
   let ok = true;
   if (!RE_USER.test(name)){ setHint('ru','3–16 位，只能用中文、字母、数字、下划线'); bad('ru',1); ok = false; }
   else if (hitBadWord(name)){ setHint('ru','用户名包含不合适的词，换一个吧'); bad('ru',1); ok = false; }
   else { setHint('ru'); bad('ru',0); }
+  if (!RE_EMAIL.test(email)){ setHint('remail','请输入正确的邮箱，例如 123456@qq.com'); bad('remail',1); ok = false; }
+  else { setHint('remail'); bad('remail',0); }
   if (pw.length < 6){ setHint('rp','密码至少 6 位'); bad('rp',1); ok = false; }
   else if (pwScore(pw) < 2){ setHint('rp','太简单了，加点字母和数字'); bad('rp',1); ok = false; }
   else { setHint('rp'); bad('rp',0); }
   if (pw2 !== pw || !pw2){ setHint('rp2','两次输入不一致'); bad('rp2',1); ok = false; }
   else { setHint('rp2'); bad('rp2',0); }
-  if (!code){ setHint('rc','请输入验证码'); bad('rc',1); ok = false; }
-  else if (code !== regCode){ setHint('rc','验证码不正确，换一张再试'); bad('rc',1); ok = false; refreshRegCode(); $('#rc').value = ''; }
-  else { setHint('rc'); bad('rc',0); }
+  if (!code){ setHint('rcode','请输入邮箱验证码'); bad('rcode',1); ok = false; }
+  else if (!/^\d{6}$/.test(code)){ setHint('rcode','验证码是 6 位数字'); bad('rcode',1); ok = false; }
+  else { setHint('rcode'); bad('rcode',0); }
   if (!$('#agree').checked){ toast('请先勾选同意用户协议','err'); ok = false; }
   if (!ok) return;
+
+  if (emailVerifiedFor !== email){
+    const btn = $('#btnReg'); btn.classList.add('loading'); btn.disabled = true;
+    try{
+      const res = await authPost('/verify', { type: 'email', email, token: code });
+      let data = null;
+      try { data = await res.json(); } catch(e){}
+      if (!res.ok || !data || !data.access_token){
+        setHint('rcode','验证码不正确或已过期'); bad('rcode',1);
+        toast('验证码不正确或已过期', 'err');
+        return;
+      }
+      emailVerifiedFor = email;
+      setHint('rcode'); bad('rcode',0);
+    }catch(e){
+      toast('验证邮箱失败：' + e.message, 'err');
+      return;
+    }finally{
+      btn.classList.remove('loading'); btn.disabled = false;
+    }
+  }
   // 通过拖动拼图验证后才真正提交
   CAP.open(doRegister);
 });
@@ -946,7 +1011,7 @@ const MODALS = {
     <p>2. 请勿发布违法违规、侵犯他人权益的内容；违者可能被移出群或被删除账号。</p>
     <p>3. 账号保存在云端数据库，换手机、换浏览器都能登录。</p>
     <p>4. 站点可能随时调整功能与规则，重大变更会在 QQ 群公告。</p>`],
-  privacy: ['隐私政策', `<p>1. 注册时会保存到云端数据库：用户名、可选的 QQ 号、密码的加密摘要、注册时间。</p>
+  privacy: ['隐私政策', `<p>1. 注册时会保存到云端数据库：用户名、邮箱、密码的加密摘要、注册时间。</p>
     <p>2. 密码用 bcrypt 单向加密，管理员在后台也看不到你的明文密码。</p>
     <p>3. 数据存放在 Supabase 的云数据库（项目区域：东京）。页面本身不含统计与追踪脚本。</p>
     <p>4. 想注销账号，在 QQ 群联系管理员删除；删除后不可恢复。</p>`]
@@ -963,7 +1028,7 @@ $('#modal').addEventListener('click', e=>{ if (e.target.id==='modal') e.currentT
 
 /* ================= 输入时清掉报错 ================= */
 ['lu','lp'].forEach(id=> $('#'+id).addEventListener('input', ()=>{ bad(id,0); setHint(id,''); }));
-['ru','rp','rp2','rc'].forEach(id=> $('#'+id).addEventListener('input', ()=>{ bad(id,0); setHint(id,''); }));
+['ru','remail','rp','rp2','rcode'].forEach(id=> $('#'+id).addEventListener('input', ()=>{ bad(id,0); setHint(id,''); }));
 
 /* ================= 启动 ================= */
 render();
