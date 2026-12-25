@@ -211,6 +211,10 @@ input.bad{border-color:rgba(255,93,108,.75);box-shadow:0 0 0 4px rgba(255,93,108
 .cap-msg{height:20px;margin-top:9px;text-align:center;font-size:12.5px;color:#9aa6c7}
 .cap-msg.ok{color:#31d0a5}
 .cap-msg.err{color:#ff9aa5}
+
+.codeimg{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:104px;height:38px;border-radius:9px;
+  cursor:pointer;border:1px solid rgba(255,255,255,.16);background:#0d1830;display:block;touch-action:manipulation}
+.box.code input{padding-right:120px}
 </style>
 </head>
 <body>
@@ -304,14 +308,6 @@ input.bad{border-color:rgba(255,93,108,.75);box-shadow:0 0 0 4px rgba(255,93,108
         <div class="hint" id="ru-hint"></div>
       </div>
       <div class="field">
-        <label for="rq">QQ 号 <span style="color:#ff9aa5">必填</span></label>
-        <div class="box">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6.8h16M4 12h16M4 17.2h10" stroke-linecap="round"/></svg>
-          <input id="rq" type="tel" inputmode="numeric" placeholder="你的 QQ 号，5–12 位数字" autocomplete="off">
-        </div>
-        <div class="hint" id="rq-hint"></div>
-      </div>
-      <div class="field">
         <label for="rp">密码</label>
         <div class="box">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4.5" y="10" width="15" height="10.5" rx="2.6"/><path d="M8 10V7.6a4 4 0 0 1 8 0V10" stroke-linecap="round"/></svg>
@@ -329,6 +325,15 @@ input.bad{border-color:rgba(255,93,108,.75);box-shadow:0 0 0 4px rgba(255,93,108
           <input id="rp2" type="password" placeholder="再输一次密码" autocomplete="new-password">
         </div>
         <div class="hint" id="rp2-hint"></div>
+      </div>
+      <div class="field">
+        <label for="rc">验证码</label>
+        <div class="box code">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 12h12M12 6v12" stroke-linecap="round" opacity=".4"/><rect x="3.5" y="5" width="17" height="14" rx="3.2"/></svg>
+          <input id="rc" type="text" placeholder="4 位验证码" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          <canvas class="codeimg" id="rcCanvas" width="208" height="76" title="点击刷新验证码" aria-label="点击刷新验证码"></canvas>
+        </div>
+        <div class="hint" id="rc-hint"></div>
       </div>
       <label class="check" style="margin:2px 0 18px;font-size:13px">
         <input type="checkbox" id="agree"> 我已阅读并同意 <a href="#" data-modal="terms">《用户协议》</a>
@@ -811,18 +816,63 @@ const CAP = (()=>{
   return { open, close };
 })();
 
+/* ---------- 图形验证码 ---------- */
+const REG_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+let regCode = '';
+function refreshRegCode(){
+  const c = document.getElementById('rcCanvas');
+  if (!c) return;
+  const ctx = c.getContext('2d'), W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+  const g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, '#132a52'); g.addColorStop(0.55, '#231a4d'); g.addColorStop(1, '#10213c');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // 干扰曲线
+  for (let i = 0; i < 5; i++){
+    ctx.strokeStyle = 'hsla(' + Math.floor(Math.random()*360) + ',85%,72%,.55)';
+    ctx.lineWidth = 2 + Math.random()*2;
+    ctx.beginPath();
+    ctx.moveTo(Math.random()*W, Math.random()*H);
+    ctx.bezierCurveTo(Math.random()*W, Math.random()*H, Math.random()*W, Math.random()*H, Math.random()*W, Math.random()*H);
+    ctx.stroke();
+  }
+  regCode = '';
+  for (let i = 0; i < 4; i++) regCode += REG_CODE_CHARS[Math.floor(Math.random()*REG_CODE_CHARS.length)];
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  regCode.split('').forEach((ch, i) => {
+    ctx.save();
+    ctx.translate(28 + i*50, H/2 + (Math.random()*12 - 6));
+    ctx.rotate((Math.random()*0.5 - 0.25));
+    ctx.font = '900 48px -apple-system, "Segoe UI", Arial, sans-serif';
+    ctx.fillStyle = 'hsl(' + Math.floor(Math.random()*360) + ',90%,78%)';
+    ctx.fillText(ch, 0, 0);
+    ctx.restore();
+  });
+  // 噪点
+  for (let i = 0; i < 55; i++){
+    ctx.fillStyle = 'rgba(255,255,255,' + (0.15 + Math.random()*0.35) + ')';
+    ctx.beginPath();
+    ctx.arc(Math.random()*W, Math.random()*H, 1 + Math.random()*2, 0, 7);
+    ctx.fill();
+  }
+}
+document.getElementById('rcCanvas').addEventListener('click', ()=>{ refreshRegCode(); $('#rc').value=''; setHint('rc'); bad('rc',0); });
+$('#rc').addEventListener('input', e=>{ e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,''); });
+refreshRegCode();
+
 async function doRegister(){
-  const name = $('#ru').value.trim(), qq = $('#rq').value.trim(), pw = $('#rp').value;
+  const name = $('#ru').value.trim(), pw = $('#rp').value;
   const btn = $('#btnReg'); btn.classList.add('loading'); btn.disabled = true;
   try{
-    const data = await rpc('register_user', { p_username: name, p_qq: qq, p_password: pw });
+    const data = await rpc('register_user', { p_username: name, p_qq: '', p_password: pw });
     if (!data.ok){
       if (/用户名/.test(data.error)) { setHint('ru', data.error); bad('ru',1); }
       toast(data.error, 'err');
       return;
     }
     saveSession(data.user, true);
-    $('#rp').value = ''; $('#rp2').value = ''; $('#rq').value = ''; $('#agree').checked = false;
+    $('#rp').value = ''; $('#rp2').value = ''; $('#rc').value = ''; $('#agree').checked = false;
+    refreshRegCode(); setHint('rc'); bad('rc',0);
     render(); go('login');
     toast('注册成功，已自动登录', 'ok');
   }catch(e){
@@ -833,19 +883,19 @@ async function doRegister(){
 }
 
 $('#btnReg').addEventListener('click', ()=>{
-  const name = $('#ru').value.trim(), qq = $('#rq').value.trim(), pw = $('#rp').value, pw2 = $('#rp2').value;
+  const name = $('#ru').value.trim(), pw = $('#rp').value, pw2 = $('#rp2').value, code = $('#rc').value.trim().toUpperCase();
   let ok = true;
   if (!RE_USER.test(name)){ setHint('ru','3–16 位，只能用中文、字母、数字、下划线'); bad('ru',1); ok = false; }
   else if (hitBadWord(name)){ setHint('ru','用户名包含不合适的词，换一个吧'); bad('ru',1); ok = false; }
   else { setHint('ru'); bad('ru',0); }
-  if (!qq){ setHint('rq','请填写你的 QQ 号'); bad('rq',1); ok = false; }
-  else if (!RE_QQ.test(qq)){ setHint('rq','QQ 号是 5–12 位数字'); bad('rq',1); ok = false; }
-  else { setHint('rq'); bad('rq',0); }
   if (pw.length < 6){ setHint('rp','密码至少 6 位'); bad('rp',1); ok = false; }
   else if (pwScore(pw) < 2){ setHint('rp','太简单了，加点字母和数字'); bad('rp',1); ok = false; }
   else { setHint('rp'); bad('rp',0); }
   if (pw2 !== pw || !pw2){ setHint('rp2','两次输入不一致'); bad('rp2',1); ok = false; }
   else { setHint('rp2'); bad('rp2',0); }
+  if (!code){ setHint('rc','请输入验证码'); bad('rc',1); ok = false; }
+  else if (code !== regCode){ setHint('rc','验证码不正确，换一张再试'); bad('rc',1); ok = false; refreshRegCode(); $('#rc').value = ''; }
+  else { setHint('rc'); bad('rc',0); }
   if (!$('#agree').checked){ toast('请先勾选同意用户协议','err'); ok = false; }
   if (!ok) return;
   // 通过拖动拼图验证后才真正提交
@@ -913,7 +963,7 @@ $('#modal').addEventListener('click', e=>{ if (e.target.id==='modal') e.currentT
 
 /* ================= 输入时清掉报错 ================= */
 ['lu','lp'].forEach(id=> $('#'+id).addEventListener('input', ()=>{ bad(id,0); setHint(id,''); }));
-['ru','rq','rp','rp2'].forEach(id=> $('#'+id).addEventListener('input', ()=>{ bad(id,0); setHint(id,''); }));
+['ru','rp','rp2','rc'].forEach(id=> $('#'+id).addEventListener('input', ()=>{ bad(id,0); setHint(id,''); }));
 
 /* ================= 启动 ================= */
 render();
