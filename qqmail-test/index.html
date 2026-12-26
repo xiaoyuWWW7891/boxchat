@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<title>QQ邮箱测试</title>
+<style>
+  :root{
+    --bg:#0b1020; --bg2:#121a33; --card:rgba(255,255,255,.06);
+    --line:rgba(255,255,255,.11); --ink:#eef2ff; --ink2:#a9b3d0;
+    --accent:#12b7f5; --accent2:#5b8cff; --ok:#31d0a5; --warn:#ffb443; --err:#ff5d6c;
+  }
+  *{box-sizing:border-box}
+  html,body{min-height:100%}
+  body{
+    margin:0; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:
+      radial-gradient(900px 520px at 85% -10%, rgba(18,183,245,.22), transparent 60%),
+      radial-gradient(700px 460px at -10% 25%, rgba(91,140,255,.18), transparent 55%),
+      linear-gradient(160deg,var(--bg),var(--bg2));
+    padding:28px 16px calc(28px + env(safe-area-inset-bottom));
+    display:flex; align-items:center; justify-content:center;
+  }
+  .wrap{width:100%; max-width:440px}
+  .card{
+    background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.035));
+    border:1px solid var(--line); border-radius:22px;
+    padding:26px 22px 22px;
+    box-shadow:0 24px 60px rgba(3,7,20,.6);
+    backdrop-filter:blur(8px);
+  }
+  .eyebrow{font-size:12px;letter-spacing:2px;color:var(--accent);text-transform:uppercase;margin-bottom:8px}
+  h1{margin:0;font-size:26px;letter-spacing:.5px}
+  .sub{margin:8px 0 22px;font-size:13.5px;line-height:1.7;color:var(--ink2)}
+  .field{margin-bottom:20px}
+  .field label{display:block;font-size:13px;color:var(--ink2);margin-bottom:8px;letter-spacing:.3px}
+  .input-wrap{display:flex;align-items:center;background:rgba(9,14,30,.55);border:1px solid var(--line);border-radius:14px;padding-right:14px;transition:border-color .2s, box-shadow .2s}
+  .input-wrap:focus-within{border-color:rgba(18,183,245,.7);box-shadow:0 0 0 3px rgba(18,183,245,.15)}
+  .input-wrap input{flex:1;min-width:0;width:100%;background:none;border:0;outline:0;color:var(--ink);font:16px/1 inherit;padding:15px 14px}
+  .input-wrap input::placeholder{color:rgba(169,179,208,.55)}
+  .suffix{font-size:13px;color:var(--ink2);white-space:nowrap}
+  .stepper{display:flex;align-items:center;gap:10px;background:rgba(9,14,30,.55);border:1px solid var(--line);border-radius:14px;padding:6px}
+  .stepper button{
+    width:42px;height:42px;flex:0 0 42px;border:1px solid var(--line);border-radius:11px;
+    background:rgba(255,255,255,.05);color:var(--ink);font-size:22px;line-height:1;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .stepper button:active{transform:scale(.96)}
+  .stepper input{
+    flex:1;min-width:0;text-align:center;background:none;border:0;outline:0;color:var(--ink);
+    font:600 18px/1 inherit;appearance:textfield;-moz-appearance:textfield;
+  }
+  .stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .hint{font-size:12px;color:var(--ink2);margin-top:7px;line-height:1.6}
+  .btn-primary{
+    width:100%;border:0;border-radius:14px;padding:15px 16px;margin-top:4px;
+    font:700 16px/1 inherit;color:#04121c;cursor:pointer;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    box-shadow:0 14px 34px rgba(18,183,245,.35);
+    transition:opacity .2s, transform .1s;
+  }
+  .btn-primary:active{transform:translateY(1px)}
+  .btn-primary:disabled{opacity:.6;cursor:not-allowed;box-shadow:none}
+  .status{margin-top:16px;font-size:13.5px;line-height:1.6;min-height:22px;color:var(--ink2);word-break:break-word}
+  .status.ok{color:var(--ok)}
+  .status.err{color:var(--err)}
+  .status.warn{color:var(--warn)}
+  .log{
+    margin-top:12px;padding:12px 13px;border-radius:12px;border:1px solid var(--line);
+    background:rgba(4,8,20,.45);font-size:12.5px;line-height:1.8;color:var(--ink2);
+    max-height:210px;overflow:auto;white-space:pre-wrap;word-break:break-word;display:none;
+  }
+  .log.show{display:block}
+  .foot{text-align:center;color:rgba(169,179,208,.7);font-size:12px;margin:16px 0 0;line-height:1.6}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="card">
+    <div class="eyebrow">BoxChat · 工具</div>
+    <h1>QQ邮箱测试</h1>
+    <p class="sub">输入 QQ 号，向对应的 QQ 邮箱发送 5 位数字验证码。</p>
+
+    <div class="field">
+      <label for="qq">QQ号</label>
+      <div class="input-wrap">
+        <input id="qq" type="text" inputmode="numeric" autocomplete="off" placeholder="输入 QQ 号" maxlength="12">
+        <span class="suffix">@qq.com</span>
+      </div>
+      <div class="hint" id="preview">发送到：—</div>
+    </div>
+
+    <div class="field">
+      <label for="count">发送次数</label>
+      <div class="stepper">
+        <button type="button" id="minus" aria-label="减少发送次数">−</button>
+        <input id="count" type="number" inputmode="numeric" min="1" max="10" value="1">
+        <button type="button" id="plus" aria-label="增加发送次数">+</button>
+      </div>
+      <div class="hint">每点击一次会连续发送指定次数（最多 10 次），没有间隔。</div>
+    </div>
+
+    <button type="button" id="start" class="btn-primary">开始发送短信验证码</button>
+
+    <div id="status" class="status" aria-live="polite"></div>
+    <div id="log" class="log" aria-live="polite"></div>
+  </section>
+  <p class="foot">验证码由 BoxChat 邮箱服务发送 · 10 分钟内有效</p>
+</main>
+
+<script>
+(function(){
+  'use strict';
+  var API = 'https://tnnsaietkmlcyozpejwk.supabase.co/functions/v1/email-code';
+  var MAX_COUNT = 10;
+
+  var qqEl = document.getElementById('qq');
+  var countEl = document.getElementById('count');
+  var previewEl = document.getElementById('preview');
+  var startBtn = document.getElementById('start');
+  var statusEl = document.getElementById('status');
+  var logEl = document.getElementById('log');
+
+  var running = false;
+
+  function setStatus(text, tone){
+    statusEl.textContent = text || '';
+    statusEl.className = 'status' + (tone ? ' ' + tone : '');
+  }
+
+  function addLog(text){
+    logEl.classList.add('show');
+    var line = document.createElement('div');
+    line.textContent = text;
+    logEl.appendChild(line);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function getQq(){
+    return qqEl.value.replace(/\D/g, '').slice(0, 12);
+  }
+
+  function updatePreview(){
+    var qq = getQq();
+    previewEl.textContent = qq ? '发送到：' + qq + '@qq.com' : '发送到：—';
+  }
+
+  qqEl.addEventListener('input', function(){
+    qqEl.value = getQq();
+    updatePreview();
+  });
+
+  countEl.addEventListener('input', function(){
+    countEl.value = countEl.value.replace(/\D/g, '').slice(0, 2);
+  });
+
+  function clampCount(){
+    var n = parseInt(countEl.value, 10);
+    if (!isFinite(n) || n < 1) n = 1;
+    if (n > MAX_COUNT) n = MAX_COUNT;
+    countEl.value = String(n);
+  }
+
+  countEl.addEventListener('blur', clampCount);
+  document.getElementById('minus').addEventListener('click', function(){
+    clampCount();
+    countEl.value = String(Math.max(1, parseInt(countEl.value, 10) - 1));
+  });
+  document.getElementById('plus').addEventListener('click', function(){
+    clampCount();
+    countEl.value = String(Math.min(MAX_COUNT, parseInt(countEl.value, 10) + 1));
+  });
+
+  function sendBatch(email, count){
+    return fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'send_test', email: email, count: count })
+    }).then(function(res){
+      return res.text().then(function(txt){
+        var data = null;
+        try { data = txt ? JSON.parse(txt) : null; } catch(e) {}
+        if (res.ok && data && data.ok) return { ok: true, data: data };
+        var msg = (data && data.error) ? String(data.error) : ('请求失败（HTTP ' + res.status + '）');
+        return { ok: false, error: msg, data: data };
+      });
+    }).catch(function(){
+      return { ok: false, error: '网络连接失败，请稍后再试' };
+    });
+  }
+
+  function restoreUi(){
+    running = false;
+    startBtn.disabled = false;
+    startBtn.textContent = '开始发送短信验证码';
+  }
+
+  startBtn.addEventListener('click', function(){
+    if (running) return;
+
+    var qq = getQq();
+    if (!/^[1-9]\d{4,11}$/.test(qq)) {
+      setStatus('请输入正确的 QQ 号（5–12 位数字）', 'err');
+      return;
+    }
+
+    clampCount();
+    var count = parseInt(countEl.value, 10);
+    if (!isFinite(count) || count < 1 || count > MAX_COUNT) {
+      setStatus('发送次数请填写 1–' + MAX_COUNT + ' 之间的整数', 'err');
+      return;
+    }
+
+    var email = qq + '@qq.com';
+    running = true;
+    startBtn.disabled = true;
+    startBtn.textContent = '发送中…';
+    logEl.innerHTML = '';
+    logEl.classList.remove('show');
+    setStatus('正在发送 ' + count + ' 次到 ' + email + '…');
+
+    sendBatch(email, count).then(function(r){
+      if (!r.ok) {
+        addLog('❌ ' + (r.error || '发送失败'));
+        setStatus(r.error || '发送失败', 'err');
+        restoreUi();
+        return;
+      }
+
+      var d = r.data || {};
+      var sent = typeof d.sent === 'number' ? d.sent : count;
+      var total = typeof d.total === 'number' ? d.total : count;
+      var results = Array.isArray(d.results) ? d.results : [];
+
+      results.forEach(function(item){
+        if (item.ok) addLog('✅ 第 ' + item.index + ' 次发送成功：' + email);
+        else addLog('❌ 第 ' + item.index + ' 次发送失败：' + (item.error || '未知错误'));
+      });
+
+      if (sent === total) {
+        setStatus('全部发送成功，共 ' + sent + ' 次', 'ok');
+      } else {
+        setStatus('发送完成：成功 ' + sent + '/' + total + ' 次', 'warn');
+      }
+      restoreUi();
+    });
+  });
+
+  updatePreview();
+})();
+</script>
+</body>
+</html>
