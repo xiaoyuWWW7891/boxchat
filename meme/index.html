@@ -63,6 +63,25 @@
     92%{opacity:.95}
     100%{transform:translate3d(-16vw,118vh,0) rotate(-18deg);opacity:0}
   }
+  .music-btn{
+    position:fixed;
+    right:14px;
+    bottom:calc(14px + env(safe-area-inset-bottom));
+    z-index:20;
+    padding:9px 14px;
+    border:1px solid rgba(0,0,0,.12);
+    border-radius:999px;
+    background:rgba(255,255,255,.86);
+    color:#222;
+    font:700 13px/1.2 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    box-shadow:0 4px 14px rgba(0,0,0,.16);
+    backdrop-filter:blur(6px);
+    cursor:pointer;
+    user-select:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .music-btn:active{transform:scale(.96)}
+  .music-btn.playing{background:rgba(255,255,255,.96);border-color:rgba(255,43,43,.35);color:#d81b1b}
 </style>
 </head>
 <body>
@@ -71,6 +90,8 @@
     <div class="panel"><img src="bg2.jpg" alt="老弟把手机还给父母吧"></div>
   </div>
   <div id="rain" class="rain" aria-hidden="true"></div>
+  <audio id="bgm" src="music.m4a" loop preload="auto" autoplay playsinline></audio>
+  <button id="musicBtn" class="music-btn" type="button" aria-label="背景音乐开关">🔇 音乐</button>
   <script>
     (function(){
       var TEXT = '老大爷你还想看我网站😂😂😂';
@@ -106,6 +127,53 @@
         clearTimeout(timer);
         timer = setTimeout(build, 250);
       });
+
+      var bgm = document.getElementById('bgm');
+      var btn = document.getElementById('musicBtn');
+      var userPaused = false;
+      var autoBlocked = false;
+
+      function syncMusicBtn(){
+        var playing = !bgm.paused;
+        btn.classList.toggle('playing', playing);
+        btn.textContent = playing ? '🎵 音乐' : '🔇 音乐';
+      }
+
+      bgm.addEventListener('play', syncMusicBtn);
+      bgm.addEventListener('pause', syncMusicBtn);
+
+      btn.addEventListener('click', function(e){
+        e.stopPropagation();
+        if (bgm.paused) {
+          userPaused = false;
+          bgm.play().catch(function(){});
+        } else {
+          userPaused = true;
+          bgm.pause();
+        }
+      });
+
+      function tryAutoPlay(){
+        if (userPaused || !bgm.paused) return;
+        bgm.play().then(function(){
+          autoBlocked = false;
+          syncMusicBtn();
+        }).catch(function(){
+          autoBlocked = true;
+          syncMusicBtn();
+        });
+      }
+
+      function firstGesture(e){
+        if (e && e.target && (e.target === btn || btn.contains(e.target))) return;
+        if (autoBlocked && !userPaused && bgm.paused) tryAutoPlay();
+      }
+
+      tryAutoPlay();
+      document.addEventListener('pointerdown', firstGesture, {passive:true});
+      document.addEventListener('touchstart', firstGesture, {passive:true});
+      document.addEventListener('click', firstGesture, {passive:true});
+      syncMusicBtn();
     })();
   </script>
 </body>
