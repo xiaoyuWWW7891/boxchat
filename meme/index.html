@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>老大爷你还想看我网站😂😂😂</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{
+    width:100%;height:100%;margin:0;padding:0;
+    background:#fff;overflow:hidden;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  .bg-grid{
+    position:fixed;inset:0;z-index:0;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    grid-template-rows:1fr;
+    gap:0;
+    background:#fff;
+  }
+  .panel{
+    min-width:0;min-height:0;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;
+    background:#fff;
+  }
+  .panel img{
+    display:block;width:100%;height:100%;
+    object-fit:contain;object-position:center;
+    user-select:none;-webkit-user-drag:none;pointer-events:none;
+  }
+  @media (orientation:portrait){
+    .bg-grid{
+      grid-template-columns:1fr;
+      grid-template-rows:1fr 1fr;
+    }
+  }
+  .rain{
+    position:fixed;inset:0;z-index:5;overflow:hidden;pointer-events:none;
+  }
+  .fly{
+    position:absolute;
+    top:0;
+    left:var(--x);
+    margin:0;
+    white-space:nowrap;
+    font-weight:900;
+    font-size:clamp(16px,2.5vw,32px);
+    line-height:1.2;
+    letter-spacing:1px;
+    color:#ff2b2b;
+    -webkit-text-stroke:1.5px #fff;
+    paint-order:stroke fill;
+    text-shadow:0 3px 0 rgba(0,0,0,.16),0 0 10px rgba(255,255,255,.95),0 0 2px rgba(0,0,0,.5);
+    animation:fall var(--dur) linear var(--delay) infinite;
+    will-change:transform;
+    user-select:none;
+  }
+  @keyframes fall{
+    0%{transform:translate3d(0,-25vh,0) rotate(-18deg);opacity:0}
+    8%{opacity:.95}
+    92%{opacity:.95}
+    100%{transform:translate3d(-16vw,118vh,0) rotate(-18deg);opacity:0}
+  }
+</style>
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true">
+    <div class="panel"><img src="bg1.jpg" alt="乐子 你是他吗"></div>
+    <div class="panel"><img src="bg2.jpg" alt="老弟把手机还给父母吧"></div>
+  </div>
+  <div id="rain" class="rain" aria-hidden="true"></div>
+  <script>
+    (function(){
+      var TEXT = '老大爷你还想看我网站😂😂😂';
+      var layer = document.getElementById('rain');
+      var timer = null;
+
+      function build(){
+        layer.innerHTML = '';
+        var w = window.innerWidth || 390;
+        var h = window.innerHeight || 844;
+        var count = Math.round((w * h) / 8500);
+        if (count < 36) count = 36;
+        if (count > 90) count = 90;
+
+        var frag = document.createDocumentFragment();
+        for (var i = 0; i < count; i++) {
+          var el = document.createElement('span');
+          el.className = 'fly';
+          el.textContent = TEXT;
+          var dur = (2.4 + Math.random() * 1.6).toFixed(2);
+          var delay = (-Math.random() * dur).toFixed(2);
+          var x = (-18 + Math.random() * 126).toFixed(1);
+          el.style.setProperty('--dur', dur + 's');
+          el.style.setProperty('--delay', delay + 's');
+          el.style.setProperty('--x', x + 'vw');
+          frag.appendChild(el);
+        }
+        layer.appendChild(frag);
+      }
+
+      build();
+      window.addEventListener('resize', function(){
+        clearTimeout(timer);
+        timer = setTimeout(build, 250);
+      });
+    })();
+  </script>
+</body>
+</html>
