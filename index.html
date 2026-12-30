@@ -311,6 +311,14 @@ input.bad{border-color:rgba(255,93,108,.75);box-shadow:0 0 0 4px rgba(255,93,108
         <div class="hint" id="ru-hint"></div>
       </div>
       <div class="field">
+        <label for="rq">QQ号 <span style="color:#ff9aa5">必填</span></label>
+        <div class="box">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6.8h16M4 12h16M4 17.2h10" stroke-linecap="round"/></svg>
+          <input id="rq" type="tel" inputmode="numeric" placeholder="你的 QQ 号，5–12 位数字" autocomplete="off" maxlength="12">
+        </div>
+        <div class="hint" id="rq-hint"></div>
+      </div>
+      <div class="field">
         <label for="rp">密码</label>
         <div class="box">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4.5" y="10" width="15" height="10.5" rx="2.6"/><path d="M8 10V7.6a4 4 0 0 1 8 0V10" stroke-linecap="round"/></svg>
@@ -418,6 +426,23 @@ input.bad{border-color:rgba(255,93,108,.75);box-shadow:0 0 0 4px rgba(255,93,108
       <div class="cap-knob" id="capKnob" role="slider" aria-label="拖动拼图" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">→</div>
     </div>
     <div class="cap-msg" id="capMsg"></div>
+  </div>
+</div>
+
+<div class="modal" id="bindModal" aria-hidden="true">
+  <div class="sheet">
+    <h3>请绑定QQ</h3>
+    <p>你的账号 <b id="bindWho" style="color:var(--ink)"></b> 还没有绑定 QQ 号，请先绑定后再继续使用。</p>
+    <div class="field">
+      <label for="bindQq">QQ号</label>
+      <div class="box">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6.8h16M4 12h16M4 17.2h10" stroke-linecap="round"/></svg>
+        <input id="bindQq" type="tel" inputmode="numeric" placeholder="输入你的 QQ 号，5–12 位数字" autocomplete="off" maxlength="12">
+      </div>
+      <div class="hint" id="bindQq-hint"></div>
+    </div>
+    <button class="btn" id="bindQqBtn">绑定 QQ</button>
+    <button class="btn ghost" id="bindLogout" style="margin-top:10px">退出登录</button>
   </div>
 </div>
 
@@ -552,6 +577,30 @@ function currentUser(){
   if (memSession) return memSession;
   try { return JSON.parse(store.getItem(SESS_KEY) || 'null'); } catch(e){ return null; }
 }
+function saveUserPatch(u){
+  if (store.getItem(SESS_KEY)) saveSession(u, true);
+  else saveSession(u, false);
+}
+function needsBindQQ(u){
+  return !!(u && u.username && !String(u.qq || '').trim());
+}
+function syncBindModal(u){
+  const bm = $('#bindModal');
+  if (!bm) return;
+  const show = !!u && needsBindQQ(u);
+  bm.classList.toggle('on', show);
+  bm.setAttribute('aria-hidden', String(!show));
+  if (show){
+    const who = $('#bindWho');
+    if (who) who.textContent = u.username;
+    setTimeout(()=>{ const inp = $('#bindQq'); if (inp && !inp.value) inp.focus(); }, 60);
+  } else {
+    const inp = $('#bindQq');
+    if (inp) inp.value = '';
+    setHint('bindQq', '');
+    bad('bindQq', 0);
+  }
+}
 
 /* ================= 登录状态渲染 ================= */
 function render(){
@@ -575,8 +624,13 @@ function render(){
     $('#ava2').textContent = label.slice(0,1).toUpperCase();
     $('#who2').textContent = label;
     const when = u.created_at ? new Date(u.created_at).toLocaleDateString('zh-CN') : '';
-    $('#whoSub2').textContent = '账号 ' + label + (u.email ? ' · ' + u.email : '') + (when ? ' · ' + when : '');
+    const parts = ['账号 ' + label];
+    if (String(u.qq || '').trim()) parts.push('QQ ' + u.qq);
+    if (u.email) parts.push(u.email);
+    if (when) parts.push(when);
+    $('#whoSub2').textContent = parts.join(' · ');
   }
+  syncBindModal((u && !kicked) ? u : null);
 }
 $('#toDelete').addEventListener('click', ()=>{ location.href = 'delete.html'; });
 
@@ -612,6 +666,11 @@ async function verifySession(){
     if (!r || !r.ok) return;
     if (r.status === 'banned') applyKicked('banned');
     else if (r.status === 'gone') applyKicked('gone');
+    else if (r.qq && String(r.qq).trim() !== String(u.qq || '').trim()){
+      u.qq = String(r.qq).trim();
+      saveUserPatch(u);
+      render();
+    }
   }catch(e){ /* 网络抖动时不踢人 */ }
 }
 
@@ -902,19 +961,20 @@ $('#rcode').addEventListener('input', e=>{
 });
 
 async function doRegister(){
-  const name = $('#ru').value.trim(), email = $('#remail').value.trim().toLowerCase(), pw = $('#rp').value;
+  const name = $('#ru').value.trim(), qq = $('#rq').value.trim(), email = $('#remail').value.trim().toLowerCase(), pw = $('#rp').value;
   const btn = $('#btnReg'); btn.classList.add('loading'); btn.disabled = true;
   try{
-    const data = await rpc('register_user', { p_username: name, p_qq: '', p_password: pw, p_email: email });
+    const data = await rpc('register_user', { p_username: name, p_qq: qq, p_password: pw, p_email: email });
     if (!data.ok){
       if (/用户名/.test(data.error)) { setHint('ru', data.error); bad('ru',1); }
+      else if (/QQ|qq/.test(data.error)) { setHint('rq', data.error); bad('rq',1); }
       else if (/邮箱/.test(data.error)) { setHint('remail', data.error); bad('remail',1); }
       toast(data.error, 'err');
       return;
     }
     saveSession(data.user, true);
-    $('#rp').value = ''; $('#rp2').value = ''; $('#remail').value = ''; $('#rcode').value = ''; $('#agree').checked = false;
-    emailVerifiedFor = ''; setHint('remail'); bad('remail',0); setHint('rcode'); bad('rcode',0);
+    $('#rq').value = ''; $('#rp').value = ''; $('#rp2').value = ''; $('#remail').value = ''; $('#rcode').value = ''; $('#agree').checked = false;
+    emailVerifiedFor = ''; setHint('rq'); bad('rq',0); setHint('remail'); bad('remail',0); setHint('rcode'); bad('rcode',0);
     render(); go('login');
     toast('注册成功，已自动登录', 'ok');
   }catch(e){
@@ -925,11 +985,14 @@ async function doRegister(){
 }
 
 $('#btnReg').addEventListener('click', async ()=>{
-  const name = $('#ru').value.trim(), email = $('#remail').value.trim().toLowerCase(), pw = $('#rp').value, pw2 = $('#rp2').value, code = $('#rcode').value.trim();
+  const name = $('#ru').value.trim(), qq = $('#rq').value.trim(), email = $('#remail').value.trim().toLowerCase(), pw = $('#rp').value, pw2 = $('#rp2').value, code = $('#rcode').value.trim();
   let ok = true;
   if (!RE_USER.test(name)){ setHint('ru','3–16 位，只能用中文、字母、数字、下划线'); bad('ru',1); ok = false; }
   else if (hitBadWord(name)){ setHint('ru','用户名包含不合适的词，换一个吧'); bad('ru',1); ok = false; }
   else { setHint('ru'); bad('ru',0); }
+  if (!qq){ setHint('rq','请填写 QQ 号'); bad('rq',1); ok = false; }
+  else if (!RE_QQ.test(qq)){ setHint('rq','QQ 号是 5–12 位数字'); bad('rq',1); ok = false; }
+  else { setHint('rq'); bad('rq',0); }
   if (!RE_EMAIL.test(email)){ setHint('remail','请输入正确的邮箱，例如 123456@qq.com'); bad('remail',1); ok = false; }
   else { setHint('remail'); bad('remail',0); }
   if (pw.length < 6){ setHint('rp','密码至少 6 位'); bad('rp',1); ok = false; }
@@ -1028,7 +1091,35 @@ $('#modal').addEventListener('click', e=>{ if (e.target.id==='modal') e.currentT
 
 /* ================= 输入时清掉报错 ================= */
 ['lu','lp'].forEach(id=> $('#'+id).addEventListener('input', ()=>{ bad(id,0); setHint(id,''); }));
-['ru','remail','rp','rp2','rcode'].forEach(id=> $('#'+id).addEventListener('input', ()=>{ bad(id,0); setHint(id,''); }));
+['ru','rq','remail','rp','rp2','rcode'].forEach(id=> $('#'+id).addEventListener('input', ()=>{ bad(id,0); setHint(id,''); }));
+$('#rq').addEventListener('input', e=>{ e.target.value = e.target.value.replace(/\D/g,'').slice(0,12); });
+$('#bindQq').addEventListener('input', e=>{ e.target.value = e.target.value.replace(/\D/g,'').slice(0,12); bad('bindQq',0); setHint('bindQq',''); });
+$('#bindQqBtn').addEventListener('click', async ()=>{
+  const u = currentUser(); if (!u || !u.username) return;
+  const qq = $('#bindQq').value.trim();
+  if (!RE_QQ.test(qq)){ setHint('bindQq','QQ 号是 5–12 位数字'); bad('bindQq',1); $('#bindQq').focus(); return; }
+  const btn = $('#bindQqBtn'); btn.classList.add('loading'); btn.disabled = true;
+  try{
+    const data = await rpc('bind_qq', { p_username: u.username, p_qq: qq });
+    if (!data || !data.ok){
+      const msg = (data && data.error) || '绑定失败';
+      setHint('bindQq', msg); bad('bindQq',1);
+      toast(msg, 'err');
+      return;
+    }
+    u.qq = String(data.qq || qq);
+    saveUserPatch(u);
+    render();
+    toast('QQ 绑定成功', 'ok');
+  }catch(e){
+    toast('绑定失败：' + e.message, 'err');
+  }finally{
+    btn.classList.remove('loading'); btn.disabled = false;
+  }
+});
+$('#bindLogout').addEventListener('click', ()=>{
+  dropSession(); render(); toast('已退出登录');
+});
 
 /* ================= 启动 ================= */
 render();
