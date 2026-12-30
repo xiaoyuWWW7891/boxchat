@@ -440,6 +440,16 @@ input.bad{border-color:rgba(255,93,108,.75);box-shadow:0 0 0 4px rgba(255,93,108
         <input id="bindQq" type="tel" inputmode="numeric" placeholder="输入你的 QQ 号，5–12 位数字" autocomplete="off" maxlength="12">
       </div>
       <div class="hint" id="bindQq-hint"></div>
+      <div class="hint" id="bindEmail" style="color:#8fe4ff"></div>
+    </div>
+    <div class="field">
+      <label for="bindCode">QQ邮箱验证码</label>
+      <div class="box code">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 12h12M12 6v12" stroke-linecap="round" opacity=".4"/><rect x="3.5" y="5" width="17" height="14" rx="3.2"/></svg>
+        <input id="bindCode" type="text" inputmode="numeric" placeholder="5 位数字验证码" maxlength="5" autocomplete="one-time-code">
+        <button type="button" class="sendcode" id="btnBindCode">发送验证码</button>
+      </div>
+      <div class="hint" id="bindCode-hint"></div>
     </div>
     <button class="btn" id="bindQqBtn">绑定 QQ</button>
     <button class="btn ghost" id="bindLogout" style="margin-top:10px">退出登录</button>
@@ -584,6 +594,38 @@ function saveUserPatch(u){
 function needsBindQQ(u){
   return !!(u && u.username && !String(u.qq || '').trim());
 }
+const BIND_EMAIL_API = 'https://tnnsaietkmlcyozpejwk.supabase.co/functions/v1/email-code';
+let bindVerifiedFor = '';
+let bindCodeTimer = null;
+
+function updateBindEmail(){
+  const qq = ($('#bindQq')?.value || '').trim();
+  const el = $('#bindEmail');
+  if (el) el.textContent = RE_QQ.test(qq) ? '验证码将发送到 ' + qq + '@qq.com' : '';
+}
+function resetBindForm(){
+  bindVerifiedFor = '';
+  if (bindCodeTimer){ clearInterval(bindCodeTimer); bindCodeTimer = null; }
+  const qi = $('#bindQq'); if (qi) qi.value = '';
+  const ci = $('#bindCode'); if (ci) ci.value = '';
+  const btn = $('#btnBindCode'); if (btn){ btn.disabled = false; btn.textContent = '发送验证码'; }
+  setHint('bindQq',''); setHint('bindCode','');
+  bad('bindQq',0); bad('bindCode',0);
+  const el = $('#bindEmail'); if (el) el.textContent = '';
+}
+async function bindEmailRequest(body){
+  const res = await timeoutFetch(BIND_EMAIL_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {})
+  }, 30000);
+  let data = null;
+  try { data = await res.json(); } catch(e){}
+  if (!res.ok || !data || data.ok === false){
+    throw new Error((data && (data.error || data.message)) || ('请求失败 ' + res.status));
+  }
+  return data;
+}
 function syncBindModal(u){
   const bm = $('#bindModal');
   if (!bm) return;
@@ -593,12 +635,10 @@ function syncBindModal(u){
   if (show){
     const who = $('#bindWho');
     if (who) who.textContent = u.username;
+    updateBindEmail();
     setTimeout(()=>{ const inp = $('#bindQq'); if (inp && !inp.value) inp.focus(); }, 60);
   } else {
-    const inp = $('#bindQq');
-    if (inp) inp.value = '';
-    setHint('bindQq', '');
-    bad('bindQq', 0);
+    resetBindForm();
   }
 }
 
@@ -1093,17 +1133,71 @@ $('#modal').addEventListener('click', e=>{ if (e.target.id==='modal') e.currentT
 ['lu','lp'].forEach(id=> $('#'+id).addEventListener('input', ()=>{ bad(id,0); setHint(id,''); }));
 ['ru','rq','remail','rp','rp2','rcode'].forEach(id=> $('#'+id).addEventListener('input', ()=>{ bad(id,0); setHint(id,''); }));
 $('#rq').addEventListener('input', e=>{ e.target.value = e.target.value.replace(/\D/g,'').slice(0,12); });
-$('#bindQq').addEventListener('input', e=>{ e.target.value = e.target.value.replace(/\D/g,'').slice(0,12); bad('bindQq',0); setHint('bindQq',''); });
+$('#bindQq').addEventListener('input', e=>{
+  e.target.value = e.target.value.replace(/\D/g,'').slice(0,12);
+  bad('bindQq',0); setHint('bindQq','');
+  bindVerifiedFor = '';
+  const ci = $('#bindCode'); if (ci) ci.value = '';
+  bad('bindCode',0); setHint('bindCode','');
+  updateBindEmail();
+});
+$('#bindCode').addEventListener('input', e=>{
+  e.target.value = e.target.value.replace(/\D/g,'').slice(0,5);
+  bad('bindCode',0); setHint('bindCode','');
+});
+$('#btnBindCode').addEventListener('click', async ()=>{
+  const qq = $('#bindQq').value.trim();
+  if (!RE_QQ.test(qq)){ setHint('bindQq','QQ 号是 5–12 位数字'); bad('bindQq',1); $('#bindQq').focus(); return; }
+  const email = qq + '@qq.com';
+  const btn = $('#btnBindCode'); if (btn.disabled) return;
+  btn.disabled = true; btn.textContent = '发送中…';
+  try{
+    await bindEmailRequest({ action: 'send', email: email });
+    bindVerifiedFor = '';
+    setHint('bindCode','5 位数字验证码已发送到 ' + email + '，请查收（可能在垃圾箱）');
+    toast('验证码已发送到 ' + email, 'ok');
+    let left = 60;
+    btn.textContent = left + ' 秒';
+    if (bindCodeTimer) clearInterval(bindCodeTimer);
+    bindCodeTimer = setInterval(()=>{
+      left -= 1;
+      if (left <= 0){ clearInterval(bindCodeTimer); bindCodeTimer = null; btn.disabled = false; btn.textContent = '发送验证码'; }
+      else { btn.textContent = left + ' 秒'; }
+    }, 1000);
+  }catch(e){
+    btn.disabled = false; btn.textContent = '发送验证码';
+    const msg = e && e.message ? e.message : '发送失败';
+    setHint('bindCode', msg); bad('bindCode',1);
+    toast('发送失败：' + msg, 'err');
+  }
+});
 $('#bindQqBtn').addEventListener('click', async ()=>{
   const u = currentUser(); if (!u || !u.username) return;
   const qq = $('#bindQq').value.trim();
+  const code = $('#bindCode').value.trim();
   if (!RE_QQ.test(qq)){ setHint('bindQq','QQ 号是 5–12 位数字'); bad('bindQq',1); $('#bindQq').focus(); return; }
+  if (!code){ setHint('bindCode','请输入 QQ 邮箱验证码'); bad('bindCode',1); $('#bindCode').focus(); return; }
+  if (!/^\d{5}$/.test(code)){ setHint('bindCode','请输入 5 位数字验证码'); bad('bindCode',1); $('#bindCode').focus(); return; }
+  const email = qq + '@qq.com';
   const btn = $('#bindQqBtn'); btn.classList.add('loading'); btn.disabled = true;
   try{
+    if (bindVerifiedFor !== email){
+      try{
+        await bindEmailRequest({ action: 'verify', email: email, code: code });
+      }catch(e){
+        const msg = e && e.message ? e.message : '验证码不正确或已过期';
+        setHint('bindCode', msg); bad('bindCode',1);
+        toast(msg, 'err');
+        return;
+      }
+      bindVerifiedFor = email;
+      setHint('bindCode'); bad('bindCode',0);
+    }
     const data = await rpc('bind_qq', { p_username: u.username, p_qq: qq });
     if (!data || !data.ok){
       const msg = (data && data.error) || '绑定失败';
-      setHint('bindQq', msg); bad('bindQq',1);
+      if (/验证码|邮箱/.test(msg)){ setHint('bindCode', msg); bad('bindCode',1); bindVerifiedFor = ''; }
+      else { setHint('bindQq', msg); bad('bindQq',1); }
       toast(msg, 'err');
       return;
     }
