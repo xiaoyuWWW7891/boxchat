@@ -321,7 +321,8 @@
     backdrop-filter: blur(12px) saturate(1.5);
     -webkit-backdrop-filter: blur(12px) saturate(1.5);
   }
-  .icon.ai { background: linear-gradient(145deg, rgba(115,130,255,.78), rgba(72,60,170,.72)); }
+  .icon.ai { background: rgba(255,255,255,.12); }
+  .icon.ai img { width: 100%; height: 100%; display: block; object-fit: cover; }
   .icon.qq { background: linear-gradient(145deg, rgba(255,255,255,.96), rgba(240,246,255,.82)); }
   .icon.cs { background: linear-gradient(145deg, rgba(40,230,150,.92), rgba(7,170,100,.85)); }
   .meta .title { font-weight: 800; text-shadow: 0 1px 8px rgba(0,0,0,.35); }
@@ -367,24 +368,11 @@
       <!-- AI交流网站 -->
       <a class="card" href="https://xiaoyuwww7891.github.io/boxchat/" target="_blank" rel="noopener">
         <span class="icon ai" aria-hidden="true">
-          <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <linearGradient id="aiBg" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#5a63d8"/>
-                <stop offset="1" stop-color="#3f3a8f"/>
-              </linearGradient>
-            </defs>
-            <rect x="9" y="11" width="42" height="32" rx="11" fill="url(#aiBg)"/>
-            <path d="M21 43 L17 51 L28 43 Z" fill="#4642a2"/>
-            <circle cx="24" cy="27" r="2.8" fill="#fff"/>
-            <circle cx="33" cy="27" r="2.8" fill="#fff"/>
-            <circle cx="42" cy="27" r="2.8" fill="#fff" opacity=".82"/>
-            <path d="M46 11 l1.7 4.1 4.1 1.7 -4.1 1.7 -1.7 4.1 -1.7-4.1 -4.1-1.7 4.1-1.7z" fill="#fff"/>
-          </svg>
+          <img src="dafeiyu.svg" alt="大肥鱼">
         </span>
         <span class="meta">
           <span class="title">AI交流网站</span>
-          <span class="desc">聊天 · 交友 · 官方QQ群</span>
+          <span class="desc">官方</span>
         </span>
         <span class="chev" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>
