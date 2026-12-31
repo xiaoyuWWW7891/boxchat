@@ -193,9 +193,24 @@
     color:rgba(255,240,212,.82);
     text-shadow:0 1px 10px rgba(0,0,0,.7);
   }
+  .bottom-note{
+    position:fixed;
+    left:50%;bottom:calc(env(safe-area-inset-bottom) + 16px);
+    transform:translateX(-50%);
+    z-index:5;pointer-events:none;white-space:nowrap;
+    padding:8px 15px;border-radius:999px;
+    font-size:13px;font-weight:600;letter-spacing:.8px;
+    color:#ffe9b0;
+    background:linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.05)), rgba(20,5,8,.42);
+    border:1px solid rgba(255,255,255,.22);
+    box-shadow:0 8px 22px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.34);
+    backdrop-filter:blur(14px) saturate(1.4);
+    -webkit-backdrop-filter:blur(14px) saturate(1.4);
+    text-shadow:0 1px 8px rgba(0,0,0,.55);
+  }
   .tap-hint{
     position:fixed;
-    left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);
+    left:50%;bottom:calc(env(safe-area-inset-bottom) + 62px);
     transform:translateX(-50%);
     z-index:5;pointer-events:none;
     padding:8px 15px;border-radius:999px;
@@ -236,7 +251,7 @@
     <div class="glass online">
       <span class="dot" aria-hidden="true"></span>
       <span>当前在线</span>
-      <b id="onlineCount">--</b>
+      <b id="onlineCount">137</b>
       <span>人</span>
     </div>
   </header>
@@ -256,6 +271,7 @@
     </section>
   </main>
 
+  <div class="bottom-note" id="bottomNote">2026年23:30要来啊</div>
   <div class="tap-hint" id="tapHint" hidden>点击屏幕放烟花</div>
 
   <audio id="bgm" src="music.mp3" loop preload="auto" autoplay playsinline></audio>
@@ -364,44 +380,22 @@
   document.addEventListener('click', musicGesture, { passive: true });
   document.addEventListener('keydown', musicGesture);
 
-  /* ================= 实时在线人数 ================= */
-  var SB_RPC = 'https://tnnsaietkmlcyozpejwk.supabase.co/rest/v1/rpc/newyear_ping';
-  var SB_KEY = 'sb_publishable_JyHzbS9-P5D-rR7cIcc6ZQ_hvyXAwtT';
+  /* ================= 在线人数（137 起，100～200 随机波动） ================= */
   var onlineEl = $('onlineCount');
-  var visitorId = '';
-  try{
-    visitorId = localStorage.getItem('ny_visitor_v1') || '';
-    if (!visitorId){
-      visitorId = 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
-      localStorage.setItem('ny_visitor_v1', visitorId);
+  var fakeOnline = 137;
+  onlineEl.textContent = String(fakeOnline);
+  function driftOnline(){
+    var step;
+    if (Math.random() < 0.72){
+      step = (Math.random() < 0.54 ? 1 : -1) * (2 + Math.floor(Math.random() * 9));
+    } else {
+      step = (Math.random() < 0.5 ? 1 : -1) * (8 + Math.floor(Math.random() * 16));
     }
-  }catch(e){
-    visitorId = 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+    fakeOnline = Math.max(100, Math.min(200, fakeOnline + step));
+    onlineEl.textContent = String(fakeOnline);
+    setTimeout(driftOnline, 2800 + Math.random() * 4200);
   }
-
-  function pingOnline(){
-    fetch(SB_RPC, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': SB_KEY,
-        'Authorization': 'Bearer ' + SB_KEY
-      },
-      body: JSON.stringify({ p_visitor: visitorId })
-    }).then(function(res){
-      if (!res.ok) throw new Error('http ' + res.status);
-      return res.json();
-    }).then(function(data){
-      if (data && data.ok && typeof data.online === 'number'){
-        onlineEl.textContent = String(data.online);
-      }
-    }).catch(function(){});
-  }
-  pingOnline();
-  setInterval(pingOnline, 12000);
-  document.addEventListener('visibilitychange', function(){
-    if (!document.hidden) pingOnline();
-  });
+  setTimeout(driftOnline, 3000);
 
   /* ================= 零点后的满屏烟花 ================= */
   var canvas = $('fireworks');
