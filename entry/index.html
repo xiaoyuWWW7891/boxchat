@@ -191,6 +191,164 @@
     .meta .desc { font-size: 13.5px; }
     .icon { width: 52px; height: 52px; border-radius: 14px; }
   }
+  /* ================= 液态玻璃主题 ================= */
+  body {
+    background: #0a1020;
+    color: #f7f8ff;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    background:
+      linear-gradient(180deg, rgba(5,8,18,.08) 0%, rgba(5,8,18,.22) 50%, rgba(5,8,18,.54) 100%),
+      url("bg.jpg") center center / cover no-repeat;
+  }
+  body::after {
+    content: "";
+    position: fixed;
+    inset: -12%;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 20% 18%, rgba(120,190,255,.26), transparent 36%),
+      radial-gradient(circle at 82% 72%, rgba(255,140,210,.20), transparent 38%),
+      radial-gradient(circle at 45% 95%, rgba(120,255,225,.14), transparent 42%);
+    filter: blur(14px);
+    animation: glassAmbient 12s ease-in-out infinite alternate;
+  }
+  @keyframes glassAmbient {
+    from { transform: translate3d(-2%, -1%, 0) scale(1); }
+    to { transform: translate3d(2%, 2%, 0) scale(1.06); }
+  }
+  .wrap { z-index: 1; }
+  .avatar-ring {
+    position: relative;
+    background:
+      linear-gradient(145deg, rgba(255,255,255,.55), rgba(255,255,255,.08) 40%, rgba(255,255,255,.03) 60%, rgba(255,255,255,.34)),
+      rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.38);
+    box-shadow: 0 18px 48px rgba(0,0,0,.38), 0 0 0 1px rgba(255,255,255,.08), inset 0 1px 1px rgba(255,255,255,.65), inset 0 -12px 24px rgba(255,255,255,.06);
+    backdrop-filter: blur(20px) saturate(1.8);
+    -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  }
+  .avatar-ring::after {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, rgba(255,255,255,.5) 0%, transparent 32%, transparent 68%, rgba(255,255,255,.18) 100%);
+    pointer-events: none;
+    mix-blend-mode: screen;
+    opacity: .55;
+  }
+  .avatar-inner {
+    position: relative;
+    background: rgba(255,255,255,.10);
+    box-shadow: inset 0 1px 1px rgba(255,255,255,.45), inset 0 -1px 0 rgba(255,255,255,.12);
+  }
+  .avatar-inner img { position: relative; z-index: 1; }
+  h1 {
+    text-shadow: 0 2px 24px rgba(0,0,0,.55), 0 1px 2px rgba(0,0,0,.5), 0 0 30px rgba(160,210,255,.18);
+  }
+  .subtitle {
+    margin: 0;
+    padding: 6px 15px 6px 18px;
+    border-radius: 999px;
+    font-size: 16px;
+    font-weight: 600;
+    color: rgba(255,255,255,.92);
+    letter-spacing: 3px;
+    background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.06));
+    border: 1px solid rgba(255,255,255,.26);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 8px 22px rgba(0,0,0,.22);
+    backdrop-filter: blur(14px) saturate(1.5);
+    -webkit-backdrop-filter: blur(14px) saturate(1.5);
+    text-shadow: 0 1px 6px rgba(0,0,0,.4);
+  }
+  .cards { gap: 18px; }
+  .card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 26px;
+    background:
+      linear-gradient(135deg, rgba(255,255,255,.26) 0%, rgba(255,255,255,.08) 32%, rgba(255,255,255,.02) 58%, rgba(255,255,255,.14) 100%),
+      linear-gradient(180deg, rgba(20,24,44,.50), rgba(16,19,36,.36));
+    background-size: 180% 180%, 100% 100%;
+    border: 1px solid rgba(255,255,255,.30);
+    box-shadow: 0 16px 36px rgba(0,0,0,.30), 0 2px 6px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(255,255,255,.09);
+    backdrop-filter: blur(24px) saturate(190%);
+    -webkit-backdrop-filter: blur(24px) saturate(190%);
+    transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+    animation: liquidSheen 7s ease-in-out infinite alternate;
+  }
+  .card:nth-child(2) { animation-delay: -2.3s; }
+  .card:nth-child(3) { animation-delay: -4.6s; }
+  @keyframes liquidSheen {
+    0% { background-position: 0% 0%, 0 0; }
+    100% { background-position: 100% 100%, 0 0; }
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(115deg, rgba(255,255,255,.34) 0%, rgba(255,255,255,.06) 20%, transparent 42%, transparent 70%, rgba(255,255,255,.12) 100%);
+    opacity: .55;
+    mix-blend-mode: screen;
+  }
+  .card::after {
+    content: "";
+    position: absolute;
+    left: 10%;
+    right: 10%;
+    top: 0;
+    height: 1px;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.85), transparent);
+    opacity: .75;
+  }
+  .card > * { position: relative; z-index: 1; }
+  .card:hover {
+    transform: translateY(-2px) scale(1.008);
+    border-color: rgba(255,255,255,.48);
+    box-shadow: 0 20px 42px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 0 rgba(255,255,255,.12), 0 0 24px rgba(170,215,255,.12);
+  }
+  .card:active { transform: scale(.975); }
+  .icon {
+    border-radius: 18px;
+    border: 1px solid rgba(255,255,255,.35);
+    box-shadow: 0 8px 18px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.55), inset 0 -10px 16px rgba(0,0,0,.12);
+    backdrop-filter: blur(12px) saturate(1.5);
+    -webkit-backdrop-filter: blur(12px) saturate(1.5);
+  }
+  .icon.ai { background: linear-gradient(145deg, rgba(115,130,255,.78), rgba(72,60,170,.72)); }
+  .icon.qq { background: linear-gradient(145deg, rgba(255,255,255,.96), rgba(240,246,255,.82)); }
+  .icon.cs { background: linear-gradient(145deg, rgba(40,230,150,.92), rgba(7,170,100,.85)); }
+  .meta .title { font-weight: 800; text-shadow: 0 1px 8px rgba(0,0,0,.35); }
+  .meta .desc { color: rgba(238,242,255,.78); text-shadow: 0 1px 4px rgba(0,0,0,.35); }
+  .chev { color: rgba(255,255,255,.72); filter: drop-shadow(0 1px 3px rgba(0,0,0,.3)); }
+  .clock {
+    margin: 32px auto 0;
+    width: max-content;
+    max-width: 100%;
+    padding: 9px 16px;
+    border-radius: 999px;
+    color: rgba(255,255,255,.9);
+    background: linear-gradient(180deg, rgba(255,255,255,.18), rgba(255,255,255,.05));
+    border: 1px solid rgba(255,255,255,.24);
+    box-shadow: 0 10px 26px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.42);
+    backdrop-filter: blur(18px) saturate(1.6);
+    -webkit-backdrop-filter: blur(18px) saturate(1.6);
+    text-shadow: 0 1px 6px rgba(0,0,0,.4);
+  }
+  .clock #bjTime { color: #fff; }
+  @media (prefers-reduced-motion: reduce) {
+    body::after, .card { animation: none; }
+    .card { transition: none; }
+  }
+  @media (max-width: 360px) {
+    .icon { border-radius: 15px; }
+  }
 </style>
 </head>
 <body>
