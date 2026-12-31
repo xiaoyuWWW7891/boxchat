@@ -4,15 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
-<title>BoxChat · 登录</title>
+<title>AI交流</title>
 
 <!-- =========
   需要改的地方只有下面这一小块（站点名、QQ 频道链接、频道号）
 ========== -->
 <script>
 const SITE = {
-  name: "BoxChat",
-  tagline: "聊天 · 交友 · 官方QQ群",
+  name: "AI交流",
+  tagline: "官方",
   groupNumber: "1137662352",                 // ← 官方 QQ 群号
   groupUrl: "",                              // ← 有群邀请链接（qm.qq.com/...）就填这里，没有留空
   icp: ""                                    // ← 备案号，没有就留空
@@ -218,24 +218,204 @@ input.bad{border-color:rgba(255,93,108,.75);box-shadow:0 0 0 4px rgba(255,93,108
 .sendcode:active{background:rgba(18,183,245,.3)}
 .sendcode:disabled{opacity:.55;cursor:default}
 .box.code input{padding-right:124px}
+  /* ================= 液态玻璃主题 ================= */
+  body {
+    color: var(--ink);
+    background: #0a1020;
+    background-image: none;
+    background-attachment: scroll;
+    position: relative;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(4,8,18,.10) 0%, rgba(4,8,18,.26) 50%, rgba(4,8,18,.58) 100%),
+      url("bg.jpg") center center / cover no-repeat;
+  }
+  body::after {
+    content: "";
+    position: fixed;
+    inset: -12%;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 20% 18%, rgba(120,190,255,.24), transparent 36%),
+      radial-gradient(circle at 82% 72%, rgba(255,140,210,.18), transparent 38%),
+      radial-gradient(circle at 45% 95%, rgba(120,255,225,.13), transparent 42%);
+    filter: blur(14px);
+    animation: glassAmbient 12s ease-in-out infinite alternate;
+  }
+  @keyframes glassAmbient {
+    from { transform: translate3d(-2%, -1%, 0) scale(1); }
+    to { transform: translate3d(2%, 2%, 0) scale(1.06); }
+  }
+  .wrap { position: relative; z-index: 1; }
+  .hero {
+    border-radius: 26px;
+    border: 1px solid rgba(255,255,255,.30);
+    background: rgba(12,16,32,.35);
+    box-shadow: 0 18px 42px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.45);
+    backdrop-filter: blur(18px) saturate(1.5);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  }
+  .hero img { aspect-ratio: 16/9; object-fit: cover; object-position: center; }
+  .hero .veil {
+    background:
+      linear-gradient(90deg, rgba(6,10,24,.62) 0%, rgba(6,10,24,.18) 55%, rgba(6,10,24,.05) 100%),
+      linear-gradient(180deg, rgba(6,10,24,.02), rgba(6,10,24,.62) 75%, rgba(6,10,24,.86) 100%);
+  }
+  .hero .txt { bottom: 15px; }
+  .hero h1 { font-size: 24px; font-weight: 800; letter-spacing: .8px; text-shadow: 0 2px 22px rgba(0,0,0,.6), 0 1px 3px rgba(0,0,0,.55); }
+  .hero p { color: rgba(255,255,255,.86); font-size: 13px; letter-spacing: 2px; text-shadow: 0 1px 10px rgba(0,0,0,.65); }
+  .card {
+    position: relative;
+    background:
+      linear-gradient(135deg, rgba(255,255,255,.24) 0%, rgba(255,255,255,.07) 32%, rgba(255,255,255,.02) 58%, rgba(255,255,255,.13) 100%),
+      linear-gradient(180deg, rgba(18,22,40,.56), rgba(13,17,32,.44));
+    border: 1px solid rgba(255,255,255,.28);
+    border-radius: 26px;
+    box-shadow: 0 20px 46px rgba(0,0,0,.34), 0 2px 6px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(255,255,255,.08);
+    backdrop-filter: blur(24px) saturate(185%);
+    -webkit-backdrop-filter: blur(24px) saturate(185%);
+  }
+  .tabs { border-bottom: 1px solid rgba(255,255,255,.16); }
+  .tabs button { color: rgba(255,255,255,.62); font-weight: 650; }
+  .tabs button[aria-selected="true"] { color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.35); }
+  .tabs .tab-placeholder { pointer-events: none; cursor: default; }
+  .tabs .ind {
+    height: 3px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, rgba(160,235,255,.9), rgba(150,170,255,.95));
+    box-shadow: 0 0 14px rgba(150,220,255,.8), inset 0 1px 0 rgba(255,255,255,.55);
+  }
+  .field label { color: rgba(255,255,255,.78); }
+  .box .ico { opacity: .65; color: rgba(255,255,255,.82); }
+  input[type=text], input[type=password], input[type=tel], input[type=email] {
+    background: rgba(9,14,30,.36);
+    border: 1px solid rgba(255,255,255,.22);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.10), inset 0 -1px 0 rgba(0,0,0,.18);
+    backdrop-filter: blur(10px) saturate(1.3);
+    -webkit-backdrop-filter: blur(10px) saturate(1.3);
+    color: #fff;
+  }
+  input::placeholder { color: rgba(220,228,255,.48); }
+  input:focus {
+    border-color: rgba(180,230,255,.62);
+    background: rgba(9,14,30,.50);
+    box-shadow: 0 0 0 4px rgba(140,205,255,.14), inset 0 1px 0 rgba(255,255,255,.18);
+  }
+  input.bad { border-color: rgba(255,93,108,.75); box-shadow: 0 0 0 4px rgba(255,93,108,.12); }
+  .eye { color: rgba(255,255,255,.65); }
+  .btn {
+    color: #061426;
+    background: linear-gradient(135deg, rgba(135,225,255,.92), rgba(130,150,255,.92));
+    border: 1px solid rgba(255,255,255,.46);
+    box-shadow: 0 14px 30px rgba(40,120,255,.32), inset 0 1px 0 rgba(255,255,255,.75), inset 0 -8px 16px rgba(60,90,200,.14);
+    backdrop-filter: blur(12px) saturate(1.4);
+    -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  }
+  .btn.ghost {
+    background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.05));
+    border: 1px solid rgba(255,255,255,.26);
+    color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.38), 0 8px 20px rgba(0,0,0,.18);
+  }
+  .btn.ghost.danger { color: #ffb3bb; border-color: rgba(255,120,140,.34); }
+  .signup-line { margin-top: 16px; text-align: center; font-size: 13.5px; color: rgba(255,255,255,.66); }
+  .signup-line a { color: #bfeaff; font-weight: 700; text-decoration: none; margin-left: 2px; text-shadow: 0 1px 8px rgba(120,200,255,.35); }
+  .signup-line a:active { opacity: .75; }
+  .reg-step-head { margin-bottom: 16px; }
+  .reg-step-head h3 { margin: 0 0 5px; font-size: 18px; color: #fff; }
+  .reg-step-head p { margin: 0; font-size: 12.5px; color: rgba(255,255,255,.64); line-height: 1.6; }
+  .me {
+    background: linear-gradient(135deg, rgba(255,255,255,.18), rgba(255,255,255,.04));
+    border: 1px solid rgba(255,255,255,.26);
+    border-radius: 18px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.38), 0 10px 24px rgba(0,0,0,.20);
+    backdrop-filter: blur(16px) saturate(1.5);
+    -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  }
+  .ava { border: 1px solid rgba(255,255,255,.45); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 6px 16px rgba(30,100,200,.28); }
+  .me .who small { color: rgba(255,255,255,.62); }
+  .me .out { border-color: rgba(255,255,255,.24); background: rgba(255,255,255,.08); color: rgba(255,255,255,.82); }
+  .divider { color: rgba(255,255,255,.55); }
+  .divider:before, .divider:after { background: rgba(255,255,255,.16); }
+  .qqbtn {
+    background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.05));
+    border-color: rgba(255,255,255,.28);
+    color: #dff4ff;
+    backdrop-filter: blur(12px) saturate(1.4);
+    -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  }
+  .chan .big {
+    background: linear-gradient(145deg, rgba(135,225,255,.82), rgba(130,150,255,.82));
+    border: 1px solid rgba(255,255,255,.45);
+    box-shadow: 0 12px 28px rgba(30,100,220,.30), inset 0 1px 0 rgba(255,255,255,.65);
+  }
+  .linkbox {
+    background: rgba(9,14,30,.34);
+    border: 1px solid rgba(255,255,255,.20);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .linkbox button { background: rgba(255,255,255,.14); color: #dff5ff; border: 1px solid rgba(255,255,255,.20); }
+  .chan .sub, .perks li { color: rgba(255,255,255,.72); }
+  .foot { color: rgba(255,255,255,.60); text-shadow: 0 1px 8px rgba(0,0,0,.5); }
+  .foot a { color: rgba(220,240,255,.78); }
+  .sendcode {
+    background: rgba(255,255,255,.16);
+    border: 1px solid rgba(255,255,255,.22);
+    color: #e6f7ff;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .sendcode:active { background: rgba(255,255,255,.24); }
+  #toast {
+    background: rgba(16,22,42,.78);
+    border: 1px solid rgba(255,255,255,.24);
+    backdrop-filter: blur(18px) saturate(1.5);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
+    box-shadow: 0 16px 40px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.32);
+  }
+  .modal { background: rgba(4,7,16,.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .modal .sheet, .cap-card {
+    background: linear-gradient(145deg, rgba(36,44,72,.92), rgba(18,24,44,.94));
+    border: 1px solid rgba(255,255,255,.24);
+    box-shadow: 0 24px 60px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.34);
+    backdrop-filter: blur(22px) saturate(1.5);
+    -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  }
+  .cap-modal { background: rgba(4,7,16,.60); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .cap-slider { background: rgba(9,14,30,.48); border-color: rgba(255,255,255,.22); }
+  .cap-knob { border: 1px solid rgba(255,255,255,.45); box-shadow: 0 4px 12px rgba(30,120,255,.35), inset 0 1px 0 rgba(255,255,255,.6); }
+  .cap-stage { border-color: rgba(255,255,255,.22); }
+  .hint { color: #ff9aa5; }
+  @media (prefers-reduced-motion: reduce) {
+    body::after { animation: none; }
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
 
   <div class="hero">
-    <img src="banner.jpg" alt="BoxChat 头图">
+    <img src="banner.jpg" alt="AI交流 头图">
     <div class="veil"></div>
     <div class="txt">
-      <h1 id="brandName">BoxChat</h1>
-      <p id="brandTag">QQ 官方群 · 成员入口</p>
+      <h1 id="brandName">AI交流</h1>
+      <p id="brandTag">官方</p>
     </div>
   </div>
 
   <div class="card">
     <div class="tabs" role="tablist">
-      <button role="tab" id="tab-login" aria-selected="true" data-go="login">登录</button>
-      <button role="tab" id="tab-register" aria-selected="false" data-go="register">注册</button>
+      <button role="tab" id="tab-account" aria-selected="true" data-go="login">账号</button>
+      <button role="tab" class="tab-placeholder" aria-hidden="true" tabindex="-1" disabled></button>
       <button role="tab" id="tab-channel" aria-selected="false" data-go="channel">官方QQ群</button>
       <div class="ind" id="ind"></div>
     </div>
@@ -244,15 +424,15 @@ input.bad{border-color:rgba(255,93,108,.75);box-shadow:0 0 0 4px rgba(255,93,108
     <section class="pane on" id="pane-login">
       <div id="loginForm">
         <div class="field">
-          <label for="lu">用户名</label>
+          <label for="lu">账号名称</label>
           <div class="box">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4S18.1 16.4 19.5 20" stroke-linecap="round"/></svg>
-            <input id="lu" type="text" placeholder="输入用户名" autocomplete="username" autocapitalize="off" spellcheck="false">
+            <input id="lu" type="text" placeholder="输入账号名称" autocomplete="username" autocapitalize="off" spellcheck="false">
           </div>
           <div class="hint" id="lu-hint"></div>
         </div>
         <div class="field">
-          <label for="lp">密码</label>
+          <label for="lp">账号密码</label>
           <div class="box">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4.5" y="10" width="15" height="10.5" rx="2.6"/><path d="M8 10V7.6a4 4 0 0 1 8 0V10" stroke-linecap="round"/></svg>
             <input id="lp" type="password" placeholder="请输入密码" autocomplete="current-password">
@@ -266,12 +446,8 @@ input.bad{border-color:rgba(255,93,108,.75);box-shadow:0 0 0 4px rgba(255,93,108
           <label class="check"><input type="checkbox" id="remember" checked> 记住我</label>
           <a href="#" id="forgot">忘记密码？</a>
         </div>
-        <button class="btn" id="btnLogin"><span class="spin"></span>登 录</button>
-        <div class="divider">还没有账号</div>
-        <button class="qqbtn" data-go="register">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 4v16M4 12h16" stroke-linecap="round"/></svg>
-          立即注册
-        </button>
+        <button class="btn" id="btnLogin"><span class="spin"></span>登录账号</button>
+        <div class="signup-line">没有账号？<a href="#" data-go="register">立即注册</a></div>
       </div>
 
       <div id="loginDone" style="display:none">
@@ -282,7 +458,6 @@ input.bad{border-color:rgba(255,93,108,.75);box-shadow:0 0 0 4px rgba(255,93,108
         </div>
         <button class="btn ghost danger" id="toDelete" style="margin-bottom:12px">注销账号</button>
         <button class="btn" data-go="channel">加入官方QQ群</button>
-        <a class="btn ghost" id="toChat" href="chat/" style="margin-top:10px;display:block;text-align:center;text-decoration:none;line-height:1.2;padding:15px">在线频道</a>
       </div>
 
       <div id="kicked" hidden>
@@ -302,64 +477,66 @@ input.bad{border-color:rgba(255,93,108,.75);box-shadow:0 0 0 4px rgba(255,93,108
     <!-- 注册 -->
     <section class="pane" id="pane-register">
       <div id="registerForm">
-      <div class="field">
-        <label for="ru">用户名</label>
-        <div class="box">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4S18.1 16.4 19.5 20" stroke-linecap="round"/></svg>
-          <input id="ru" type="text" placeholder="3–16 位，中英文/数字/下划线" autocomplete="username" autocapitalize="off" spellcheck="false">
+      <div id="regStep1">
+        <div class="field">
+          <label for="ru">账号名称</label>
+          <div class="box">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4S18.1 16.4 19.5 20" stroke-linecap="round"/></svg>
+            <input id="ru" type="text" placeholder="3–16 位，中英文/数字/下划线" autocomplete="username" autocapitalize="off" spellcheck="false">
+          </div>
+          <div class="hint" id="ru-hint"></div>
         </div>
-        <div class="hint" id="ru-hint"></div>
-      </div>
-      <div class="field">
-        <label for="rq">QQ号 <span style="color:#ff9aa5">必填</span></label>
-        <div class="box">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6.8h16M4 12h16M4 17.2h10" stroke-linecap="round"/></svg>
-          <input id="rq" type="tel" inputmode="numeric" placeholder="你的 QQ 号，5–12 位数字" autocomplete="off" maxlength="12">
+        <div class="field">
+          <label for="rp">账号密码</label>
+          <div class="box">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4.5" y="10" width="15" height="10.5" rx="2.6"/><path d="M8 10V7.6a4 4 0 0 1 8 0V10" stroke-linecap="round"/></svg>
+            <input id="rp" type="password" placeholder="至少 6 位，建议字母+数字" autocomplete="new-password">
+            <button class="eye" data-eye="rp" aria-label="显示密码">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2.6 12S6.2 5.8 12 5.8 21.4 12 21.4 12 17.8 18.2 12 18.2 2.6 12 2.6 12Z"/><circle cx="12" cy="12" r="2.9"/></svg>
+            </button>
+          </div>
+          <div class="hint" id="rp-hint"></div>
         </div>
-        <div class="hint" id="rq-hint"></div>
-      </div>
-      <div class="field">
-        <label for="rp">密码</label>
-        <div class="box">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4.5" y="10" width="15" height="10.5" rx="2.6"/><path d="M8 10V7.6a4 4 0 0 1 8 0V10" stroke-linecap="round"/></svg>
-          <input id="rp" type="password" placeholder="至少 6 位，建议字母+数字" autocomplete="new-password">
-          <button class="eye" data-eye="rp" aria-label="显示密码">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2.6 12S6.2 5.8 12 5.8 21.4 12 21.4 12 17.8 18.2 12 18.2 2.6 12 2.6 12Z"/><circle cx="12" cy="12" r="2.9"/></svg>
-          </button>
+        <div class="field">
+          <label for="rp2">确认密码</label>
+          <div class="box">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4.5 12.4l5 5L20 6.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <input id="rp2" type="password" placeholder="再输一次密码" autocomplete="new-password">
+          </div>
+          <div class="hint" id="rp2-hint"></div>
         </div>
-        <div class="hint" id="rp-hint"></div>
+        <label class="check" style="margin:2px 0 18px;font-size:13px">
+          <input type="checkbox" id="agree"> 我已阅读并同意 <a href="#" data-modal="terms">《用户协议》</a>
+        </label>
+        <button class="btn" id="btnReg"><span class="spin"></span>注册账号</button>
+        <div class="signup-line">已有账号？<a href="#" data-go="login">去登录</a></div>
       </div>
-      <div class="field">
-        <label for="rp2">确认密码</label>
-        <div class="box">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4.5 12.4l5 5L20 6.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <input id="rp2" type="password" placeholder="再输一次密码" autocomplete="new-password">
+      <div id="regStep2" hidden>
+        <div class="reg-step-head">
+          <h3>QQ邮箱绑定</h3>
+          <p>绑定 QQ 号并验证 QQ 邮箱，验证通过后再拖动图形完成注册。</p>
         </div>
-        <div class="hint" id="rp2-hint"></div>
-      </div>
-      <div class="field">
-        <label for="remail">邮箱 <span style="color:#ff9aa5">用于接收验证码</span></label>
-        <div class="box">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="5.5" width="17" height="13" rx="2.8"/><path d="M4.5 7.5 12 13l7.5-5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <input id="remail" type="email" placeholder="例如 123456@qq.com" autocomplete="email" autocapitalize="off" spellcheck="false">
+        <div class="field">
+          <label for="rq">QQ号</label>
+          <div class="box">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6.8h16M4 12h16M4 17.2h10" stroke-linecap="round"/></svg>
+            <input id="rq" type="tel" inputmode="numeric" placeholder="你的 QQ 号，5–12 位数字" autocomplete="off" maxlength="12">
+          </div>
+          <div class="hint" id="rq-hint"></div>
+          <div class="hint" id="rqEmail" style="color:#8fe4ff"></div>
         </div>
-        <div class="hint" id="remail-hint"></div>
-      </div>
-      <div class="field">
-        <label for="rcode">邮箱验证码</label>
-        <div class="box code">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 12h12M12 6v12" stroke-linecap="round" opacity=".4"/><rect x="3.5" y="5" width="17" height="14" rx="3.2"/></svg>
-          <input id="rcode" type="text" inputmode="numeric" placeholder="输入邮箱收到的验证码" maxlength="8" autocomplete="one-time-code">
-          <button type="button" class="sendcode" id="btnSendCode">发送验证码</button>
+        <div class="field">
+          <label for="rcode">QQ邮箱验证码</label>
+          <div class="box code">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 12h12M12 6v12" stroke-linecap="round" opacity=".4"/><rect x="3.5" y="5" width="17" height="14" rx="3.2"/></svg>
+            <input id="rcode" type="text" inputmode="numeric" placeholder="5 位数字验证码" maxlength="5" autocomplete="one-time-code">
+            <button type="button" class="sendcode" id="btnSendCode">发送验证码</button>
+          </div>
+          <div class="hint" id="rcode-hint"></div>
         </div>
-        <div class="hint" id="rcode-hint"></div>
+        <button class="btn" id="btnRegNext"><span class="spin"></span>验证并继续</button>
+        <div class="signup-line"><a href="#" id="backReg1">返回上一步</a></div>
       </div>
-      <label class="check" style="margin:2px 0 18px;font-size:13px">
-        <input type="checkbox" id="agree"> 我已阅读并同意 <a href="#" data-modal="terms">《用户协议》</a>
-      </label>
-      <button class="btn" id="btnReg"><span class="spin"></span>创建账号</button>
-      <div class="divider">已有账号</div>
-      <button class="qqbtn" data-go="login">返回登录</button>
       </div>
 
       <div id="registerBlocked" hidden>
@@ -403,7 +580,7 @@ input.bad{border-color:rgba(255,93,108,.75);box-shadow:0 0 0 4px rgba(255,93,108
   </div>
 
   <div class="foot">
-    <div>© <span id="year"></span> <span id="footName">BoxChat</span> · <a href="#" data-modal="terms">用户协议</a> · <a href="#" data-modal="privacy">隐私政策</a></div>
+    <div>© <span id="year"></span> <span id="footName">AI交流</span> · <a href="#" data-modal="terms">用户协议</a> · <a href="#" data-modal="privacy">隐私政策</a></div>
     <div id="footIcp"></div>
   </div>
 </div>
@@ -468,7 +645,7 @@ input.bad{border-color:rgba(255,93,108,.75);box-shadow:0 0 0 4px rgba(255,93,108
 /* ================= 配置生效 ================= */
 document.getElementById('brandName').textContent = SITE.name;
 document.getElementById('brandTag').textContent = SITE.tagline;
-document.title = SITE.name + ' · 成员入口';
+document.title = SITE.name;
 document.getElementById('footName').textContent = SITE.name;
 document.getElementById('year').textContent = new Date().getFullYear();
 document.getElementById('chanTitle').textContent = SITE.name + ' · 官方QQ群';
@@ -497,9 +674,13 @@ function go(v){
   if (!views.includes(v)) v = 'login';
   views.forEach(name=>{
     $('#pane-'+name).classList.toggle('on', name===v);
-    $('#tab-'+name).setAttribute('aria-selected', String(name===v));
   });
-  $('#ind').style.transform = `translateX(${views.indexOf(v)*100}%)`;
+  const onAccount = v !== 'channel';
+  const tabAcc = $('#tab-account'), tabChan = $('#tab-channel');
+  if (tabAcc) tabAcc.setAttribute('aria-selected', String(onAccount));
+  if (tabChan) tabChan.setAttribute('aria-selected', String(v === 'channel'));
+  $('#ind').style.transform = `translateX(${v === 'channel' ? 200 : 0}%)`;
+  if (v === 'register') showRegStep(1);
   if (history.replaceState) history.replaceState(null,'','#'+v);
   window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -926,148 +1107,156 @@ const CAP = (()=>{
   return { open, close };
 })();
 
-/* ---------- 邮箱验证码（Supabase Auth OTP + QQ 邮箱 SMTP） ---------- */
-const AUTH_BASE = 'https://tnnsaietkmlcyozpejwk.supabase.co/auth/v1';
-const RE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-let emailVerifiedFor = '';
-let codeCooldownTimer = null;
+/* ---------- 注册：QQ 邮箱验证码 + 拖动拼图 ---------- */
+let regVerifiedFor = '';
+let regCodeTimer = null;
+let regDraft = { name:'', pw:'', qq:'' };
 
-function authPost(path, body){
-  return timeoutFetch(AUTH_BASE + path, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'apikey': API.key,
-      'Authorization': 'Bearer ' + API.key
-    },
-    body: JSON.stringify(body || {})
-  }, 20000);
+function updateRegEmail(){
+  const qq = ($('#rq')?.value || '').trim();
+  const el = $('#rqEmail');
+  if (el) el.textContent = RE_QQ.test(qq) ? '验证码将发送到 ' + qq + '@qq.com' : '';
 }
-
-function startCodeCooldown(sec){
+function resetRegCodeBtn(){
+  if (regCodeTimer){ clearInterval(regCodeTimer); regCodeTimer = null; }
   const btn = $('#btnSendCode');
-  if (codeCooldownTimer) clearInterval(codeCooldownTimer);
-  let left = sec;
-  btn.disabled = true;
-  btn.textContent = left + 's 后重发';
-  codeCooldownTimer = setInterval(()=>{
-    left--;
-    if (left <= 0){
-      clearInterval(codeCooldownTimer); codeCooldownTimer = null;
-      btn.disabled = false; btn.textContent = '重新发送';
-    } else {
-      btn.textContent = left + 's 后重发';
-    }
-  }, 1000);
+  if (btn){ btn.disabled = false; btn.textContent = '发送验证码'; }
 }
-
-$('#btnSendCode').addEventListener('click', async ()=>{
-  const email = $('#remail').value.trim().toLowerCase();
-  if (!RE_EMAIL.test(email)){
-    setHint('remail','请输入正确的邮箱，例如 123456@qq.com'); bad('remail',1);
-    $('#remail').focus();
-    return;
+function showRegStep(n){
+  const s1 = $('#regStep1'), s2 = $('#regStep2');
+  if (!s1 || !s2) return;
+  s1.hidden = n !== 1;
+  s2.hidden = n !== 2;
+  if (n === 2){
+    updateRegEmail();
+    setTimeout(()=>{ const inp = $('#rq'); if (inp) inp.focus(); }, 50);
   }
-  setHint('remail'); bad('remail',0);
-  const btn = $('#btnSendCode');
-  if (btn.disabled) return;
-  btn.disabled = true; btn.textContent = '发送中…';
-  try{
-    const res = await authPost('/otp', { email, create_user: true });
-    let data = null;
-    try { data = await res.json(); } catch(e){}
-    if (!res.ok){
-      let m = (data && (data.msg || data.error_description || data.error || data.message)) || ('发送失败 ' + res.status);
-      if (res.status === 429) m = '发送太频繁，请稍后再试';
-      else if (/invalid|email/i.test(m) && res.status === 422) m = '邮箱格式不正确';
-      throw new Error(m);
-    }
-    toast('验证码已发送到 ' + email + '，请查收（可能在垃圾箱）', 'ok');
-    startCodeCooldown(60);
-    $('#rcode').focus();
-  }catch(e){
-    setHint('rcode', e.message);
-    toast('发送失败：' + e.message, 'err');
-    btn.disabled = false; btn.textContent = '发送验证码';
-  }
-});
-
-$('#remail').addEventListener('input', ()=>{
-  emailVerifiedFor = '';
+}
+$('#rq').addEventListener('input', e=>{
+  e.target.value = e.target.value.replace(/\D/g,'').slice(0,12);
+  regVerifiedFor = '';
+  bad('rq',0); setHint('rq','');
+  bad('rcode',0); setHint('rcode','');
+  const ci = $('#rcode'); if (ci) ci.value = '';
+  updateRegEmail();
 });
 $('#rcode').addEventListener('input', e=>{
-  e.target.value = e.target.value.replace(/\D/g,'').slice(0,8);
-  emailVerifiedFor = '';
+  e.target.value = e.target.value.replace(/\D/g,'').slice(0,5);
+  regVerifiedFor = '';
+  bad('rcode',0); setHint('rcode','');
+});
+$('#btnSendCode').addEventListener('click', async ()=>{
+  const qq = $('#rq').value.trim();
+  if (!RE_QQ.test(qq)){ setHint('rq','QQ 号是 5–12 位数字'); bad('rq',1); $('#rq').focus(); return; }
+  const email = qq + '@qq.com';
+  const btn = $('#btnSendCode'); if (btn.disabled) return;
+  btn.disabled = true; btn.textContent = '发送中…';
+  try{
+    await bindEmailRequest({ action: 'send', email: email });
+    regVerifiedFor = '';
+    setHint('rcode','5 位数字验证码已发送到 ' + email + '，请查收（可能在垃圾箱）');
+    toast('验证码已发送到 ' + email, 'ok');
+    let left = 60;
+    btn.textContent = left + 's 后重发';
+    if (regCodeTimer) clearInterval(regCodeTimer);
+    regCodeTimer = setInterval(()=>{
+      left--;
+      if (left <= 0){ clearInterval(regCodeTimer); regCodeTimer = null; btn.disabled = false; btn.textContent = '发送验证码'; }
+      else btn.textContent = left + 's 后重发';
+    }, 1000);
+    $('#rcode').focus();
+  }catch(e){
+    btn.disabled = false; btn.textContent = '发送验证码';
+    const msg = e && e.message ? e.message : '发送失败';
+    setHint('rcode', msg); bad('rcode',1);
+    toast('发送失败：' + msg, 'err');
+  }
 });
 
 async function doRegister(){
-  const name = $('#ru').value.trim(), qq = $('#rq').value.trim(), email = $('#remail').value.trim().toLowerCase(), pw = $('#rp').value;
-  const btn = $('#btnReg'); btn.classList.add('loading'); btn.disabled = true;
+  const name = regDraft.name, qq = regDraft.qq, pw = regDraft.pw;
+  const email = qq + '@qq.com';
+  const btn = $('#btnRegNext');
+  if (btn){ btn.classList.add('loading'); btn.disabled = true; }
   try{
     const data = await rpc('register_user', { p_username: name, p_qq: qq, p_password: pw, p_email: email });
     if (!data.ok){
-      if (/用户名/.test(data.error)) { setHint('ru', data.error); bad('ru',1); }
-      else if (/QQ|qq/.test(data.error)) { setHint('rq', data.error); bad('rq',1); }
-      else if (/邮箱/.test(data.error)) { setHint('remail', data.error); bad('remail',1); }
-      toast(data.error, 'err');
+      const msg = data.error || '注册失败';
+      if (/用户名/.test(msg)) { setHint('ru', msg); bad('ru',1); showRegStep(1); }
+      else if (/QQ|qq|邮箱/.test(msg)) { setHint('rq', msg); bad('rq',1); }
+      else if (/验证码/.test(msg)) { setHint('rcode', msg); bad('rcode',1); }
+      toast(msg, 'err');
       return;
     }
     saveSession(data.user, true);
-    $('#rq').value = ''; $('#rp').value = ''; $('#rp2').value = ''; $('#remail').value = ''; $('#rcode').value = ''; $('#agree').checked = false;
-    emailVerifiedFor = ''; setHint('rq'); bad('rq',0); setHint('remail'); bad('remail',0); setHint('rcode'); bad('rcode',0);
+    $('#ru').value = ''; $('#rp').value = ''; $('#rp2').value = ''; $('#rq').value = ''; $('#rcode').value = ''; $('#agree').checked = false;
+    setHint('ru'); bad('ru',0); setHint('rp'); bad('rp',0); setHint('rp2'); bad('rp2',0);
+    setHint('rq'); bad('rq',0); setHint('rcode'); bad('rcode',0);
+    const el = $('#rqEmail'); if (el) el.textContent = '';
+    regVerifiedFor = ''; resetRegCodeBtn(); regDraft = { name:'', pw:'', qq:'' };
+    showRegStep(1);
     render(); go('login');
     toast('注册成功，已自动登录', 'ok');
   }catch(e){
     toast('连不上服务器：' + e.message, 'err');
   }finally{
-    btn.classList.remove('loading'); btn.disabled = false;
+    if (btn){ btn.classList.remove('loading'); btn.disabled = false; }
   }
 }
 
-$('#btnReg').addEventListener('click', async ()=>{
-  const name = $('#ru').value.trim(), qq = $('#rq').value.trim(), email = $('#remail').value.trim().toLowerCase(), pw = $('#rp').value, pw2 = $('#rp2').value, code = $('#rcode').value.trim();
+$('#btnReg').addEventListener('click', ()=>{
+  const name = $('#ru').value.trim(), pw = $('#rp').value, pw2 = $('#rp2').value;
   let ok = true;
   if (!RE_USER.test(name)){ setHint('ru','3–16 位，只能用中文、字母、数字、下划线'); bad('ru',1); ok = false; }
   else if (hitBadWord(name)){ setHint('ru','用户名包含不合适的词，换一个吧'); bad('ru',1); ok = false; }
   else { setHint('ru'); bad('ru',0); }
-  if (!qq){ setHint('rq','请填写 QQ 号'); bad('rq',1); ok = false; }
-  else if (!RE_QQ.test(qq)){ setHint('rq','QQ 号是 5–12 位数字'); bad('rq',1); ok = false; }
-  else { setHint('rq'); bad('rq',0); }
-  if (!RE_EMAIL.test(email)){ setHint('remail','请输入正确的邮箱，例如 123456@qq.com'); bad('remail',1); ok = false; }
-  else { setHint('remail'); bad('remail',0); }
   if (pw.length < 6){ setHint('rp','密码至少 6 位'); bad('rp',1); ok = false; }
   else if (pwScore(pw) < 2){ setHint('rp','太简单了，加点字母和数字'); bad('rp',1); ok = false; }
   else { setHint('rp'); bad('rp',0); }
   if (pw2 !== pw || !pw2){ setHint('rp2','两次输入不一致'); bad('rp2',1); ok = false; }
   else { setHint('rp2'); bad('rp2',0); }
-  if (!code){ setHint('rcode','请输入邮箱验证码'); bad('rcode',1); ok = false; }
-  else if (!/^\d{6,8}$/.test(code)){ setHint('rcode','请输入正确的数字验证码'); bad('rcode',1); ok = false; }
-  else { setHint('rcode'); bad('rcode',0); }
   if (!$('#agree').checked){ toast('请先勾选同意用户协议','err'); ok = false; }
   if (!ok) return;
+  regDraft = { name: name, pw: pw, qq: '' };
+  $('#rq').value = ''; $('#rcode').value = '';
+  setHint('rq',''); bad('rq',0); setHint('rcode',''); bad('rcode',0);
+  const el = $('#rqEmail'); if (el) el.textContent = '';
+  regVerifiedFor = '';
+  resetRegCodeBtn();
+  showRegStep(2);
+});
 
-  if (emailVerifiedFor !== email){
-    const btn = $('#btnReg'); btn.classList.add('loading'); btn.disabled = true;
-    try{
-      const res = await authPost('/verify', { type: 'email', email, token: code });
-      let data = null;
-      try { data = await res.json(); } catch(e){}
-      if (!res.ok || !data || !data.access_token){
-        setHint('rcode','验证码不正确或已过期'); bad('rcode',1);
-        toast('验证码不正确或已过期', 'err');
+$('#btnRegNext').addEventListener('click', async ()=>{
+  const qq = $('#rq').value.trim(), code = $('#rcode').value.trim();
+  if (!RE_QQ.test(qq)){ setHint('rq','QQ 号是 5–12 位数字'); bad('rq',1); $('#rq').focus(); return; }
+  if (!code){ setHint('rcode','请输入 QQ 邮箱验证码'); bad('rcode',1); $('#rcode').focus(); return; }
+  if (!/^\d{5}$/.test(code)){ setHint('rcode','请输入 5 位数字验证码'); bad('rcode',1); $('#rcode').focus(); return; }
+  const email = qq + '@qq.com';
+  const btn = $('#btnRegNext'); btn.classList.add('loading'); btn.disabled = true;
+  try{
+    if (regVerifiedFor !== email){
+      try{
+        await bindEmailRequest({ action: 'verify', email: email, code: code });
+      }catch(e){
+        const msg = e && e.message ? e.message : '验证码不正确或已过期';
+        setHint('rcode', msg); bad('rcode',1);
+        toast(msg, 'err');
         return;
       }
-      emailVerifiedFor = email;
+      regVerifiedFor = email;
       setHint('rcode'); bad('rcode',0);
-    }catch(e){
-      toast('验证邮箱失败：' + e.message, 'err');
-      return;
-    }finally{
-      btn.classList.remove('loading'); btn.disabled = false;
     }
+    regDraft.qq = qq;
+    // 拖动图形防 AI 验证通过后再真正注册
+    CAP.open(doRegister);
+  }finally{
+    btn.classList.remove('loading'); btn.disabled = false;
   }
-  // 通过拖动拼图验证后才真正提交
-  CAP.open(doRegister);
+});
+
+$('#backReg1').addEventListener('click', e=>{
+  e.preventDefault();
+  showRegStep(1);
 });
 
 /* ================= 频道 ================= */
@@ -1131,8 +1320,7 @@ $('#modal').addEventListener('click', e=>{ if (e.target.id==='modal') e.currentT
 
 /* ================= 输入时清掉报错 ================= */
 ['lu','lp'].forEach(id=> $('#'+id).addEventListener('input', ()=>{ bad(id,0); setHint(id,''); }));
-['ru','rq','remail','rp','rp2','rcode'].forEach(id=> $('#'+id).addEventListener('input', ()=>{ bad(id,0); setHint(id,''); }));
-$('#rq').addEventListener('input', e=>{ e.target.value = e.target.value.replace(/\D/g,'').slice(0,12); });
+['ru','rq','rp','rp2','rcode'].forEach(id=> $('#'+id).addEventListener('input', ()=>{ bad(id,0); setHint(id,''); }));
 $('#bindQq').addEventListener('input', e=>{
   e.target.value = e.target.value.replace(/\D/g,'').slice(0,12);
   bad('bindQq',0); setHint('bindQq','');
