@@ -633,6 +633,55 @@ input.bad{border-color:rgba(255,93,108,.75);box-shadow:0 0 0 4px rgba(255,93,108
   </div>
 </div>
 
+<div class="modal" id="resetModal" aria-hidden="true">
+  <div class="sheet">
+    <h3>忘记密码</h3>
+    <p>通过绑定的 QQ 邮箱验证码验证后重设密码。旧密码已加密保存，无法显示。</p>
+    <div class="field">
+      <label for="resetUser">账号名称</label>
+      <div class="box">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4S18.1 16.4 19.5 20" stroke-linecap="round"/></svg>
+        <input id="resetUser" type="text" placeholder="输入账号名称" autocomplete="username" autocapitalize="off" spellcheck="false">
+      </div>
+      <div class="hint" id="resetUser-hint"></div>
+    </div>
+    <div class="field">
+      <label for="resetCode">QQ邮箱验证码</label>
+      <div class="box code">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 12h12M12 6v12" stroke-linecap="round" opacity=".4"/><rect x="3.5" y="5" width="17" height="14" rx="3.2"/></svg>
+        <input id="resetCode" type="text" inputmode="numeric" placeholder="5 位数字验证码" maxlength="5" autocomplete="one-time-code">
+        <button type="button" class="sendcode" id="btnResetCode">发送验证码</button>
+      </div>
+      <div class="hint" id="resetCode-hint"></div>
+      <div class="hint" id="resetEmail" style="color:#8fe4ff"></div>
+    </div>
+    <div class="field">
+      <label for="resetPw">新密码</label>
+      <div class="box">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4.5" y="10" width="15" height="10.5" rx="2.6"/><path d="M8 10V7.6a4 4 0 0 1 8 0V10" stroke-linecap="round"/></svg>
+        <input id="resetPw" type="password" placeholder="至少 6 位，建议字母+数字" autocomplete="new-password">
+        <button class="eye" type="button" data-eye="resetPw" aria-label="显示密码">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2.6 12S6.2 5.8 12 5.8 21.4 12 21.4 12 17.8 18.2 12 18.2 2.6 12 2.6 12Z"/><circle cx="12" cy="12" r="2.9"/></svg>
+        </button>
+      </div>
+      <div class="hint" id="resetPw-hint"></div>
+    </div>
+    <div class="field">
+      <label for="resetPw2">确认新密码</label>
+      <div class="box">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4.5 12.4l5 5L20 6.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <input id="resetPw2" type="password" placeholder="再输一次新密码" autocomplete="new-password">
+        <button class="eye" type="button" data-eye="resetPw2" aria-label="显示密码">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2.6 12S6.2 5.8 12 5.8 21.4 12 21.4 12 17.8 18.2 12 18.2 2.6 12 2.6 12Z"/><circle cx="12" cy="12" r="2.9"/></svg>
+        </button>
+      </div>
+      <div class="hint" id="resetPw2-hint"></div>
+    </div>
+    <button class="btn" id="btnReset"><span class="spin"></span>重设密码</button>
+    <button class="btn ghost" id="resetCancel" style="margin-top:10px">取消</button>
+  </div>
+</div>
+
 <div class="modal" id="modal">
   <div class="sheet">
     <h3 id="mTitle"></h3>
@@ -1115,7 +1164,10 @@ let regDraft = { name:'', pw:'', qq:'' };
 function updateRegEmail(){
   const qq = ($('#rq')?.value || '').trim();
   const el = $('#rqEmail');
-  if (el) el.textContent = RE_QQ.test(qq) ? '验证码将发送到 ' + qq + '@qq.com' : '';
+  if (el){
+    el.textContent = RE_QQ.test(qq) ? '验证码将发送到 ' + qq + '@qq.com' : '';
+    el.classList.toggle('on', !!el.textContent);
+  }
 }
 function resetRegCodeBtn(){
   if (regCodeTimer){ clearInterval(regCodeTimer); regCodeTimer = null; }
@@ -1192,7 +1244,7 @@ async function doRegister(){
     $('#ru').value = ''; $('#rp').value = ''; $('#rp2').value = ''; $('#rq').value = ''; $('#rcode').value = ''; $('#agree').checked = false;
     setHint('ru'); bad('ru',0); setHint('rp'); bad('rp',0); setHint('rp2'); bad('rp2',0);
     setHint('rq'); bad('rq',0); setHint('rcode'); bad('rcode',0);
-    const el = $('#rqEmail'); if (el) el.textContent = '';
+    const el = $('#rqEmail'); if (el){ el.textContent = ''; el.classList.remove('on'); }
     regVerifiedFor = ''; resetRegCodeBtn(); regDraft = { name:'', pw:'', qq:'' };
     showRegStep(1);
     render(); go('login');
@@ -1220,7 +1272,7 @@ $('#btnReg').addEventListener('click', ()=>{
   regDraft = { name: name, pw: pw, qq: '' };
   $('#rq').value = ''; $('#rcode').value = '';
   setHint('rq',''); bad('rq',0); setHint('rcode',''); bad('rcode',0);
-  const el = $('#rqEmail'); if (el) el.textContent = '';
+  const el = $('#rqEmail'); if (el){ el.textContent = ''; el.classList.remove('on'); }
   regVerifiedFor = '';
   resetRegCodeBtn();
   showRegStep(2);
@@ -1292,9 +1344,115 @@ $('#copyLink').addEventListener('click', async ()=>{
   const ok = await copyText(SITE.groupNumber);
   toast(ok ? '群号已复制' : '复制失败，手动记一下：' + SITE.groupNumber, ok?'ok':'err');
 });
+let resetCodeTimer = null;
+function clearResetHints(){
+  ['resetUser','resetCode','resetPw','resetPw2'].forEach(id=>{ setHint(id,''); bad(id,0); });
+}
+function closeResetModal(){
+  const m = $('#resetModal'); if (!m) return;
+  m.classList.remove('on'); m.setAttribute('aria-hidden','true');
+  if (resetCodeTimer){ clearInterval(resetCodeTimer); resetCodeTimer = null; }
+  const btn = $('#btnResetCode'); if (btn){ btn.disabled = false; btn.textContent = '发送验证码'; }
+}
+function openResetModal(){
+  const m = $('#resetModal'); if (!m) return;
+  const lu = $('#lu') ? $('#lu').value.trim() : '';
+  const ru = $('#resetUser');
+  if (ru) ru.value = lu;
+  $('#resetCode').value = ''; $('#resetPw').value = ''; $('#resetPw2').value = '';
+  clearResetHints();
+  const el = $('#resetEmail'); if (el){ el.textContent = ''; el.classList.remove('on'); }
+  if (resetCodeTimer){ clearInterval(resetCodeTimer); resetCodeTimer = null; }
+  const btn = $('#btnResetCode'); if (btn){ btn.disabled = false; btn.textContent = '发送验证码'; }
+  m.classList.add('on'); m.setAttribute('aria-hidden','false');
+  setTimeout(()=>{ const u = $('#resetUser'); if (u && !u.value) u.focus(); else $('#resetCode').focus(); }, 60);
+}
 $('#forgot').addEventListener('click', e=>{
   e.preventDefault();
-  openModal('忘记密码', '<p>密码在服务器上只存加密摘要（bcrypt），找不回来。请在 QQ 群里找管理员，让他在后台删掉这个账号，你再用同一个名字重新注册。</p>');
+  openResetModal();
+});
+$('#resetCancel').addEventListener('click', closeResetModal);
+$('#resetModal').addEventListener('click', e=>{ if (e.target.id === 'resetModal') closeResetModal(); });
+$('#resetUser').addEventListener('input', ()=>{ bad('resetUser',0); setHint('resetUser',''); const el=$('#resetEmail'); if(el){ el.textContent=''; el.classList.remove('on'); } });
+$('#resetCode').addEventListener('input', e=>{
+  e.target.value = e.target.value.replace(/\D/g,'').slice(0,5);
+  bad('resetCode',0); setHint('resetCode','');
+});
+$('#resetPw').addEventListener('input', ()=>{ bad('resetPw',0); setHint('resetPw',''); });
+$('#resetPw2').addEventListener('input', ()=>{ bad('resetPw2',0); setHint('resetPw2',''); });
+$('#btnResetCode').addEventListener('click', async ()=>{
+  const username = $('#resetUser').value.trim();
+  if (!username){ setHint('resetUser','请输入账号名称'); bad('resetUser',1); $('#resetUser').focus(); return; }
+  const btn = $('#btnResetCode'); if (btn.disabled) return;
+  btn.disabled = true; btn.textContent = '发送中…';
+  try{
+    const data = await bindEmailRequest({ action: 'send_reset', username: username });
+    const shown = (data && data.email) || '绑定的 QQ 邮箱';
+    const el = $('#resetEmail');
+    if (el){ el.textContent = '验证码已发送到 ' + shown + '，请查收（可能在垃圾箱）'; el.classList.add('on'); }
+    setHint('resetCode','5 位数字验证码已发送到 ' + shown + '，请查收（可能在垃圾箱）');
+    toast('验证码已发送到 ' + shown, 'ok');
+    let left = 60;
+    btn.textContent = left + 's 后重发';
+    if (resetCodeTimer) clearInterval(resetCodeTimer);
+    resetCodeTimer = setInterval(()=>{
+      left--;
+      if (left <= 0){ clearInterval(resetCodeTimer); resetCodeTimer = null; btn.disabled = false; btn.textContent = '发送验证码'; }
+      else btn.textContent = left + 's 后重发';
+    }, 1000);
+    $('#resetCode').focus();
+  }catch(e){
+    btn.disabled = false; btn.textContent = '发送验证码';
+    const msg = e && e.message ? e.message : '发送失败';
+    setHint('resetCode', msg); bad('resetCode',1);
+    toast('发送失败：' + msg, 'err');
+  }
+});
+$('#btnReset').addEventListener('click', async ()=>{
+  const username = $('#resetUser').value.trim();
+  const code = $('#resetCode').value.trim();
+  const pw = $('#resetPw').value, pw2 = $('#resetPw2').value;
+  let ok = true;
+  if (!username){ setHint('resetUser','请输入账号名称'); bad('resetUser',1); ok = false; }
+  else { setHint('resetUser'); bad('resetUser',0); }
+  if (!code){ setHint('resetCode','请输入 QQ 邮箱验证码'); bad('resetCode',1); ok = false; }
+  else if (!/^\d{5}$/.test(code)){ setHint('resetCode','请输入 5 位数字验证码'); bad('resetCode',1); ok = false; }
+  else { setHint('resetCode'); bad('resetCode',0); }
+  if (pw.length < 6){ setHint('resetPw','密码至少 6 位'); bad('resetPw',1); ok = false; }
+  else if (pwScore(pw) < 2){ setHint('resetPw','太简单了，加点字母和数字'); bad('resetPw',1); ok = false; }
+  else { setHint('resetPw'); bad('resetPw',0); }
+  if (pw2 !== pw || !pw2){ setHint('resetPw2','两次输入不一致'); bad('resetPw2',1); ok = false; }
+  else { setHint('resetPw2'); bad('resetPw2',0); }
+  if (!ok) return;
+  const btn = $('#btnReset'); btn.classList.add('loading'); btn.disabled = true;
+  try{
+    try{
+      await bindEmailRequest({ action: 'verify_reset', username: username, code: code });
+    }catch(e){
+      const msg = e && e.message ? e.message : '验证码不正确或已过期';
+      setHint('resetCode', msg); bad('resetCode',1);
+      toast(msg, 'err');
+      return;
+    }
+    const data = await rpc('reset_password', { p_username: username, p_password: pw });
+    if (!data || !data.ok){
+      const msg = (data && data.error) || '重设失败';
+      if (/验证码|邮箱/.test(msg)){ setHint('resetCode', msg); bad('resetCode',1); }
+      else if (/密码/.test(msg)){ setHint('resetPw', msg); bad('resetPw',1); }
+      else { setHint('resetUser', msg); bad('resetUser',1); }
+      toast(msg, 'err');
+      return;
+    }
+    closeResetModal();
+    $('#lu').value = username; $('#lp').value = '';
+    render(); go('login');
+    toast('密码重设成功，请用新密码登录', 'ok');
+    setTimeout(()=>{ const lp = $('#lp'); if (lp) lp.focus(); }, 200);
+  }catch(e){
+    toast('重设失败：' + e.message, 'err');
+  }finally{
+    btn.classList.remove('loading'); btn.disabled = false;
+  }
 });
 
 /* ================= 协议弹层 ================= */
