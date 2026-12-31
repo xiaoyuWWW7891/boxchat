@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#8f0b12">
+<title>新年快乐</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#180305}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    position:relative;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .bg{
+    position:fixed;inset:0;width:100%;height:100%;
+    object-fit:cover;object-position:center 35%;
+    z-index:0;user-select:none;pointer-events:none;
+    filter:saturate(1.05) brightness(.80);
+  }
+  .veil{
+    position:fixed;inset:0;z-index:1;pointer-events:none;
+    background:
+      radial-gradient(ellipse at 50% 42%, rgba(20,4,6,.02) 0%, rgba(12,2,4,.26) 58%, rgba(8,1,3,.62) 100%),
+      linear-gradient(180deg, rgba(10,3,6,.20) 0%, rgba(10,3,6,.08) 40%, rgba(8,1,3,.54) 100%);
+  }
+  #fireworks{
+    position:fixed;inset:0;width:100%;height:100%;z-index:2;
+    display:block;pointer-events:none;
+  }
+  .hero{
+    position:fixed;inset:0;z-index:3;
+    display:flex;align-items:center;justify-content:center;
+    padding:24px;pointer-events:none;
+  }
+  h1{
+    margin:0;
+    font-size:clamp(54px,15vw,150px);
+    font-weight:900;
+    letter-spacing:.14em;
+    line-height:1.1;
+    white-space:nowrap;
+    text-indent:.14em;
+    color:#ffe9a0;
+    background:linear-gradient(180deg,#fffbe0 0%,#ffe577 34%,#ffb524 66%,#ff6a00 100%);
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;
+    filter:
+      drop-shadow(0 4px 0 rgba(120,0,0,.55))
+      drop-shadow(0 0 18px rgba(255,196,64,.65))
+      drop-shadow(0 0 46px rgba(255,120,30,.42));
+    animation:titleGlow 2.6s ease-in-out infinite alternate;
+    user-select:none;
+  }
+  @keyframes titleGlow{
+    from{filter:drop-shadow(0 4px 0 rgba(120,0,0,.55)) drop-shadow(0 0 16px rgba(255,196,64,.58)) drop-shadow(0 0 38px rgba(255,120,30,.34));}
+    to{filter:drop-shadow(0 4px 0 rgba(120,0,0,.55)) drop-shadow(0 0 25px rgba(255,214,100,.86)) drop-shadow(0 0 62px rgba(255,140,40,.58));}
+  }
+  @media (orientation:portrait){
+    .bg{object-position:center 34%;}
+    .hero{align-items:center;}
+  }
+  @media (orientation:landscape){
+    .bg{object-position:center 42%;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    h1{animation:none;}
+  }
+</style>
+</head>
+<body>
+  <img class="bg" src="bg.jpg" alt="恭喜发财">
+  <div class="veil"></div>
+  <canvas id="fireworks" aria-hidden="true"></canvas>
+  <main class="hero">
+    <h1>新年快乐</h1>
+  </main>
+
+<script>
+(function(){
+  'use strict';
+  var canvas = document.getElementById('fireworks');
+  var ctx = canvas.getContext('2d');
+  var W = 0, H = 0, DPR = 1;
+  var rockets = [], sparks = [];
+  var lastLaunch = 0, nextDelay = 350;
+  var maxSparks = 900;
+
+  function resize(){
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth || 390;
+    H = window.innerHeight || 844;
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function rand(a, b){ return a + Math.random() * (b - a); }
+  function randInt(a, b){ return Math.floor(rand(a, b + 1)); }
+  function pickHue(){ return randInt(0, 360); }
+
+  function burst(x, y, hue){
+    hue = (typeof hue === 'number') ? hue : pickHue();
+    var count = randInt(70, 115);
+    var baseSpeed = rand(95, 175);
+    for (var i = 0; i < count; i++){
+      if (sparks.length >= maxSparks) break;
+      var angle = (Math.PI * 2 * i / count) + rand(-0.16, 0.16);
+      var speed = baseSpeed * rand(0.35, 1.15);
+      var life = rand(0.75, 1.55);
+      sparks.push({
+        x: x, y: y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        hue: (hue + rand(-24, 24) + 360) % 360,
+        life: life,
+        age: 0,
+        size: rand(1.1, 2.5),
+        twinkle: Math.random() < 0.35
+      });
+    }
+    // 中心亮闪
+    for (var j = 0; j < 12; j++){
+      if (sparks.length >= maxSparks) break;
+      sparks.push({
+        x: x, y: y,
+        vx: rand(-45, 45),
+        vy: rand(-45, 45),
+        hue: hue,
+        life: rand(0.25, 0.5),
+        age: 0,
+        size: rand(2.0, 3.2),
+        twinkle: false
+      });
+    }
+  }
+
+  function launchRocket(){
+    var x = rand(W * 0.14, W * 0.86);
+    var targetY = rand(H * 0.12, H * 0.46);
+    var hue = pickHue();
+    rockets.push({
+      x: x,
+      y: H + 8,
+      vx: rand(-35, 35),
+      vy: rand(-520, -390),
+      targetY: targetY,
+      hue: hue,
+      trail: []
+    });
+  }
+
+  function draw(dt, now){
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+
+    // 上升的烟花弹
+    for (var i = rockets.length - 1; i >= 0; i--){
+      var r = rockets[i];
+      r.vy += 240 * dt;
+      r.x += r.vx * dt;
+      r.y += r.vy * dt;
+      r.trail.push({ x: r.x, y: r.y });
+      if (r.trail.length > 9) r.trail.shift();
+
+      // 尾焰
+      for (var t = 0; t < r.trail.length; t++){
+        var p = r.trail[t];
+        var a = (t + 1) / r.trail.length * 0.65;
+        ctx.fillStyle = 'hsla(' + r.hue + ', 100%, 72%, ' + a.toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 1.3 + t * 0.12, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = 'hsla(' + r.hue + ', 100%, 88%, .95)';
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (r.y <= r.targetY || r.vy >= -30){
+        burst(r.x, r.y, r.hue);
+        rockets.splice(i, 1);
+      }
+    }
+
+    // 爆炸火花
+    for (var k = sparks.length - 1; k >= 0; k--){
+      var s = sparks[k];
+      s.age += dt;
+      if (s.age >= s.life){
+        sparks.splice(k, 1);
+        continue;
+      }
+      var drag = Math.pow(0.985, dt * 60);
+      s.vx *= drag;
+      s.vy *= drag;
+      s.vy += 58 * dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+
+      var p2 = s.age / s.life;
+      var alpha = Math.max(0, 1 - p2) * 0.95;
+      if (s.twinkle && p2 > 0.45 && Math.random() < 0.28) alpha *= 0.35;
+
+      var light = 62 + p2 * 18;
+      ctx.strokeStyle = 'hsla(' + s.hue + ', 100%, ' + light + '%, ' + alpha.toFixed(3) + ')';
+      ctx.lineWidth = s.size;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(s.x - s.vx * 0.032, s.y - s.vy * 0.032);
+      ctx.stroke();
+
+      if (s.size > 1.8){
+        ctx.fillStyle = 'hsla(' + s.hue + ', 100%, 88%, ' + (alpha * 0.9).toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.size * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 定时放烟花
+    if (now - lastLaunch > nextDelay){
+      launchRocket();
+      if (Math.random() < 0.38 && rockets.length < 4) launchRocket();
+      lastLaunch = now;
+      nextDelay = rand(320, 760);
+    }
+
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  var last = performance.now();
+  function loop(now){
+    var dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    draw(dt, now);
+    requestAnimationFrame(loop);
+  }
+
+  // 点屏幕也可以在点击位置放一朵烟花
+  function onTap(e){
+    var x = (e.clientX != null) ? e.clientX : (e.touches && e.touches[0] ? e.touches[0].clientX : W / 2);
+    var y = (e.clientY != null) ? e.clientY : (e.touches && e.touches[0] ? e.touches[0].clientY : H / 2);
+    burst(x, y, pickHue());
+  }
+  window.addEventListener('pointerdown', onTap, { passive: true });
+
+  // 开场先炸两朵
+  setTimeout(function(){ burst(W * 0.28, H * 0.28, 42); }, 120);
+  setTimeout(function(){ burst(W * 0.72, H * 0.24, 320); }, 520);
+  lastLaunch = performance.now();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
