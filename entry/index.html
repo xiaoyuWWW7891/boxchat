@@ -25,19 +25,16 @@
     overflow-x: hidden;
     position: relative;
   }
-  /* 底部装饰圆 */
-  body::after {
+  /* 底层照片 */
+  body::before {
     content: "";
     position: fixed;
-    left: 50%;
-    bottom: -110px;
-    width: 340px;
-    height: 340px;
-    transform: translateX(-50%);
-    border-radius: 50%;
-    background: #15141f;
-    pointer-events: none;
+    inset: 0;
     z-index: 0;
+    background:
+      linear-gradient(180deg, rgba(8,8,16,.14) 0%, rgba(8,8,16,.34) 55%, rgba(8,8,16,.62) 100%),
+      url("bg.jpg") center center / cover no-repeat;
+    pointer-events: none;
   }
   .wrap {
     width: 100%;
@@ -84,13 +81,15 @@
     letter-spacing: 1px;
     color: #ffffff;
     line-height: 1.15;
+    text-shadow: 0 2px 18px rgba(0,0,0,.65), 0 1px 3px rgba(0,0,0,.55);
   }
   .subtitle {
     margin: 0;
     font-size: 19px;
     font-weight: 500;
-    color: #9c9aaa;
+    color: #f0eef8;
     letter-spacing: 3px;
+    text-shadow: 0 1px 10px rgba(0,0,0,.75);
   }
   /* 卡片列表 */
   .cards {
@@ -105,17 +104,19 @@
     width: 100%;
     padding: 17px 18px;
     border-radius: 24px;
-    background: linear-gradient(180deg, #272631 0%, #21202a 100%);
-    border: 1px solid rgba(255,255,255,.065);
-    box-shadow: 0 10px 26px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.04);
+    background: linear-gradient(180deg, rgba(39,38,49,.92) 0%, rgba(33,32,42,.92) 100%);
+    border: 1px solid rgba(255,255,255,.08);
+    box-shadow: 0 10px 26px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.04);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     text-decoration: none;
     color: inherit;
     transition: transform .16s ease, background .16s ease, border-color .16s ease;
     cursor: pointer;
   }
   .card:hover {
-    background: linear-gradient(180deg, #2c2b37 0%, #25242f 100%);
-    border-color: rgba(255,255,255,.12);
+    background: linear-gradient(180deg, rgba(44,43,55,.96) 0%, rgba(37,36,47,.96) 100%);
+    border-color: rgba(255,255,255,.14);
   }
   .card:active { transform: scale(.975); }
   .icon {
@@ -170,9 +171,10 @@
     justify-content: center;
     gap: 8px;
     font-size: 14px;
-    color: #838194;
+    color: #dedce9;
     letter-spacing: .5px;
     font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 8px rgba(0,0,0,.8);
   }
   .clock .dot {
     width: 7px;
