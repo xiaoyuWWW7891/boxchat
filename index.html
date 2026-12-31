@@ -404,7 +404,7 @@ input.bad{border-color:rgba(255,93,108,.75);box-shadow:0 0 0 4px rgba(255,93,108
 <div class="wrap">
 
   <div class="hero">
-    <img src="banner.jpg?v=2" alt="AI交流 头图">
+    <img src="banner.jpg?v=3" alt="AI交流 头图">
     <div class="veil"></div>
     <div class="txt">
       <h1 id="brandName">AI交流</h1>
@@ -978,7 +978,7 @@ const CAP = (()=>{
       const img = new Image();
       img.onload = ()=>{ bg = img; if (modal.classList.contains('on')) makeBase(); draw(); };
       img.onerror = ()=>{ bg = null; };
-      img.src = 'banner.jpg?v=2';
+      img.src = 'banner.jpg?v=3';
     }
     if (bg && bg.naturalWidth){
       const sc = Math.max(W/bg.naturalWidth, H/bg.naturalHeight);
