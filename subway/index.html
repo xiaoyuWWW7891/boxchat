@@ -868,8 +868,8 @@ function createPerson(opts = {}) {
 
   // 圆润的骨盆和臀部
   const hips = ball(g, 0.155, pantsMat, 0, 0.955, 0, female ? 1.03 : 0.98, 0.78, 0.76);
-  const buttL = ball(g, 0.108, pantsMat, -0.078, 0.90, 0.085, 0.95, 1.0, 0.94);
-  const buttR = ball(g, 0.108, pantsMat, 0.078, 0.90, 0.085, 0.95, 1.0, 0.94);
+  const buttL = ball(g, 0.104, pantsMat, -0.074, 0.90, 0.062, 0.98, 1.0, 0.95);
+  const buttR = ball(g, 0.104, pantsMat, 0.074, 0.90, 0.062, 0.98, 1.0, 0.95);
   // 躯干（圆润人体比例）
   cap(g, female ? 0.147 : 0.158, 0.35, shirtMat, 0, 1.235, 0);
   // 肩膀与颈部
@@ -961,7 +961,7 @@ function createPerson(opts = {}) {
     new THREE.BoxGeometry(0.29, 0.115, 0.035),
     new THREE.MeshBasicMaterial({ color: 0xff7fbe })
   );
-  frontCensor.position.set(0, 0.862, -0.128);
+  frontCensor.position.set(0, 0.862, -0.158);
   censor.add(frontCensor);
   censor.visible = false;
   g.add(censor);
@@ -1369,8 +1369,8 @@ function updateScripted(dt) {
       s.streamAcc += dt;
       while (s.streamAcc > 0.045) {
         s.streamAcc -= 0.045;
-        spawnStream(21.43, 0.52, s.use.z + (Math.random() - 0.5) * 0.05,
-          -0.08 + (Math.random() - 0.5) * 0.04, -0.9, (Math.random() - 0.5) * 0.04);
+        spawnStream(21.50, 0.36, s.use.z + (Math.random() - 0.5) * 0.04,
+          -0.03 + (Math.random() - 0.5) * 0.03, -0.9, (Math.random() - 0.5) * 0.03);
       }
     }
     if (!s.spokenEnd && st.stage === 'standup') {
@@ -1418,8 +1418,8 @@ scene.add(streamBeam);
 function updateStreamBeam() {
   if (activePeeZ === null) { streamBeam.visible = false; return; }
   streamBeam.visible = true;
-  streamBeam.position.set(21.45, 0.32, activePeeZ);
-  streamBeam.scale.set(1, 0.46, 1);
+  streamBeam.position.set(21.50, 0.29, activePeeZ);
+  streamBeam.scale.set(1, 0.30, 1);
 }
 function spawnStream(x, y, z, vx, vy, vz) {
   for (const s of streamPool) {
@@ -1610,8 +1610,8 @@ function updateToiletUse(dt) {
     useStreamAcc += dt;
     while (useStreamAcc > 0.045) {
       useStreamAcc -= 0.045;
-      spawnStream(21.43, 0.52, point.sitZ + (Math.random() - 0.5) * 0.05,
-        -0.08 + (Math.random() - 0.5) * 0.04, -0.9, (Math.random() - 0.5) * 0.04);
+      spawnStream(21.50, 0.36, point.sitZ + (Math.random() - 0.5) * 0.04,
+        -0.03 + (Math.random() - 0.5) * 0.03, -0.9, (Math.random() - 0.5) * 0.03);
     }
   }
   if (!u.flushed && st.stage === 'standup') {
