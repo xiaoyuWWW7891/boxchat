@@ -697,6 +697,8 @@ function createPerson(opts = {}) {
   const hairMat = std(hairColor, 0.86);
   const darkMat = std(0x14151a, 0.7);
   const lipMat = std(0x9c5b55, 0.8);
+  const shoeMat = std(opts.shoeColor || 0x14151a, 0.72);
+  const female = !!opts.female;
 
   function bx(parent, w, h, d, mat, x, y, z) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
@@ -712,14 +714,23 @@ function createPerson(opts = {}) {
   }
 
   // 骨盆 / 短裤
-  bx(g, 0.30, 0.22, 0.21, pantsMat, 0, 0.955, 0, 0);
+  bx(g, female ? 0.31 : 0.30, 0.22, 0.21, pantsMat, 0, 0.955, 0, 0);
   // 躯干（圆润人体比例）
-  cap(g, 0.158, 0.35, shirtMat, 0, 1.235, 0);
+  cap(g, female ? 0.147 : 0.158, 0.35, shirtMat, 0, 1.235, 0);
   // 肩膀与颈部
-  ball(g, 0.075, shirtMat, -0.20, 1.44, 0);
-  ball(g, 0.075, shirtMat, 0.20, 1.44, 0);
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.058, 0.12, 10), skinMat);
+  ball(g, 0.075, shirtMat, -(female ? 0.185 : 0.20), 1.44, 0);
+  ball(g, 0.075, shirtMat, female ? 0.185 : 0.20, 1.44, 0);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.052, 0.12, 10), skinMat);
   neck.position.set(0, 1.59, 0); g.add(neck);
+  if (opts.hoodie) {
+    ball(g, 0.12, shirtMat, 0, 1.47, 0.10, 1.15, 0.62, 0.82);
+    bx(g, 0.20, 0.10, 0.026, shirtMat, 0, 1.06, -0.152);
+    const stringMat = std(0xdcdcdc, 0.7);
+    bx(g, 0.011, 0.26, 0.011, stringMat, -0.04, 1.29, -0.163);
+    bx(g, 0.011, 0.26, 0.011, stringMat, 0.04, 1.29, -0.163);
+    ball(g, 0.012, stringMat, -0.04, 1.16, -0.163, 1, 1.4, 1);
+    ball(g, 0.012, stringMat, 0.04, 1.16, -0.163, 1, 1.4, 1);
+  }
 
   // 头部
   const head = new THREE.Group();
@@ -734,6 +745,9 @@ function createPerson(opts = {}) {
   if (opts.longHair) {
     cap(head, 0.068, 0.25, hairMat, 0, -0.13, 0.071);
     bx(head, 0.20, 0.05, 0.12, hairMat, 0, 0.075, 0.045);
+    cap(head, 0.036, 0.22, hairMat, -0.098, -0.12, -0.032);
+    cap(head, 0.036, 0.22, hairMat, 0.098, -0.12, -0.032);
+    bx(head, 0.075, 0.035, 0.05, hairMat, 0, 0.083, -0.078);
   } else {
     bx(head, 0.19, 0.10, 0.10, hairMat, 0, 0.018, 0.075);
   }
@@ -763,15 +777,15 @@ function createPerson(opts = {}) {
     bx(g, 0.026, 0.48, 0.012, std(0xfff2c8, 0.85), 0.02, 1.24, -0.148);
   }
 
-  // 粉色马赛克安全遮挡（脱裤时覆盖胯部）
-  const censor = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.26, 0.30), mosaicMat);
+  // 粉色马赛克安全遮挡（只遮住需要遮挡的很小一块）
+  const censor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.20, 0.26), mosaicMat);
   censor.position.set(0, 0.89, 0);
   censor.visible = false;
   g.add(censor);
 
   function makeArm(side) {
     const shoulder = new THREE.Group();
-    shoulder.position.set(side * 0.215, 1.43, 0);
+    shoulder.position.set(side * (female ? 0.19 : 0.215), 1.43, 0);
     g.add(shoulder);
     cap(shoulder, 0.055, 0.17, shirtMat, 0, -0.14, 0);
     const elbow = new THREE.Group();
@@ -783,17 +797,18 @@ function createPerson(opts = {}) {
   }
   function makeLeg(side) {
     const hip = new THREE.Group();
-    hip.position.set(side * 0.095, 0.94, 0);
+    hip.position.set(side * (female ? 0.102 : 0.095), 0.94, 0);
     g.add(hip);
     const thigh = cap(hip, 0.077, 0.25, pantsMat, 0, -0.21, 0);
     const knee = new THREE.Group();
     knee.position.set(0, -0.42, 0);
     hip.add(knee);
     const shin = cap(knee, 0.061, 0.25, pantsMat, 0, -0.20, 0);
-    bx(knee, 0.105, 0.085, 0.255, darkMat, 0, -0.415, -0.065);
-    // 脱到脚踝的裤子
-    const bunched = new THREE.Mesh(new THREE.CapsuleGeometry(0.088, 0.10, 4, 8), pantsMat);
-    bunched.position.set(0, -0.335, 0);
+    bx(knee, 0.105, 0.085, 0.255, shoeMat, 0, -0.415, -0.065);
+    // 脱到脚踝上方的裤子（可沿腿滑下）
+    const bunched = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.28, 4, 8), pantsMat);
+    bunched.position.set(0, -0.34, 0);
+    bunched.scale.y = 0.7;
     bunched.visible = false;
     knee.add(bunched);
     return { hip, knee, thigh, shin, bunched };
@@ -811,17 +826,29 @@ function createPerson(opts = {}) {
     phase: Math.random() * 6, mode: 'idle', pantsDown: false
   };
 }
-function setPantsDown(p, down) {
-  if (p.pantsDown === down) return;
+function setPantsLevel(p, level) {
+  level = Math.max(0, Math.min(1, level));
+  const down = level > 0.02;
+  if (down !== p.pantsDown) {
+    for (const m of p.legMats) m.material = down ? p.skinMat : p.pantsMat;
+  }
   p.pantsDown = down;
-  p.censor.visible = down;
   p.pantsL.visible = down;
   p.pantsR.visible = down;
-  for (const m of p.legMats) m.material = down ? p.skinMat : p.pantsMat;
+  p.censor.visible = level > 0.12;
+  const y = 0.20 + (-0.34 - 0.20) * level;
+  p.pantsL.position.y = y;
+  p.pantsR.position.y = y;
+  p.pantsL.scale.y = 1.25 - 0.55 * level;
+  p.pantsR.scale.y = 1.25 - 0.55 * level;
 }
-function animateLimbs(p, dt, mode) {
+function setPantsDown(p, down) {
+  setPantsLevel(p, down ? 1 : 0);
+}
+function animateLimbs(p, dt, mode, blend) {
   p.mode = mode;
   p.phase += dt * (mode === 'walk' ? 7.0 : 1.7);
+  const b = (mode === 'squat' && typeof blend === 'number') ? Math.max(0, Math.min(1, blend)) : 1;
   const setArm = (side, sx, ex, sz) => {
     side.rotation.x = sx; side.rotation.z = sz;
     const el = side === p.armL ? p.elbowL : p.elbowR;
@@ -838,13 +865,13 @@ function animateLimbs(p, dt, mode) {
     p.head.rotation.y = Math.sin(p.phase * 0.5) * 0.05;
     p.head.rotation.x = 0;
   } else if (mode === 'squat') {
-    p.legL.rotation.x = 1.08; p.legR.rotation.x = 1.08;
-    p.legL.rotation.z = -0.16; p.legR.rotation.z = 0.16;
-    p.kneeL.rotation.x = -2.06; p.kneeR.rotation.x = -2.06;
-    setArm(p.armL, 0.82, 0.72, -0.10);
-    setArm(p.armR, 0.82, 0.72, 0.10);
+    p.legL.rotation.x = 1.08 * b; p.legR.rotation.x = 1.08 * b;
+    p.legL.rotation.z = -0.16 * b; p.legR.rotation.z = 0.16 * b;
+    p.kneeL.rotation.x = -2.06 * b; p.kneeR.rotation.x = -2.06 * b;
+    setArm(p.armL, 0.82 * b, 0.72 * b, -0.10 * b);
+    setArm(p.armR, 0.82 * b, 0.72 * b, 0.10 * b);
     p.head.rotation.y = 0;
-    p.head.rotation.x = 0.08;
+    p.head.rotation.x = 0.08 * b;
   } else if (mode === 'sit') {
     p.legL.rotation.x = 1.35; p.legR.rotation.x = 1.35;
     p.legL.rotation.z = 0.02; p.legR.rotation.z = -0.02;
@@ -868,6 +895,32 @@ function animateLimbs(p, dt, mode) {
     setArm(p.armR, -s * 0.04, 0.12, -0.06);
     p.head.rotation.y = s * 0.04; p.head.rotation.x = 0;
   }
+}
+
+/* =====================================================================
+   上厕所分步动画：脱裤子 → 蹲下 → 尿尿 → 冲水起身 → 穿裤子
+===================================================================== */
+function toiletStage(t, dur) {
+  if (t < 1.5) return { stage: 'undress', pants: t / 1.5, blend: 0 };
+  if (t < 2.8) return { stage: 'squatdown', pants: 1, blend: (t - 1.5) / 1.3 };
+  if (t < dur - 1.6) return { stage: 'pee', pants: 1, blend: 1 };
+  if (t < dur - 0.9) return { stage: 'standup', pants: 1, blend: Math.max(0, 1 - (t - (dur - 1.6)) / 0.7) };
+  return { stage: 'dress', pants: Math.max(0, 1 - (t - (dur - 0.9)) / 0.8), blend: 0 };
+}
+function applyToiletPose(p, t, dur, x, z, yaw, dt) {
+  const st = toiletStage(t, dur);
+  p.group.position.set(x, -0.46 * st.blend, z);
+  p.group.rotation.y = yaw;
+  animateLimbs(p, dt, st.blend > 0.001 ? 'squat' : 'idle', st.blend);
+  if (st.stage === 'undress' || st.stage === 'dress') {
+    p.head.rotation.x = 0.26;
+    p.armL.rotation.x = 0.42; p.armR.rotation.x = 0.42;
+    p.elbowL.rotation.x = 0.62; p.elbowR.rotation.x = 0.62;
+    p.legL.rotation.x = 0.10; p.legR.rotation.x = 0.10;
+    p.kneeL.rotation.x = -0.18; p.kneeR.rotation.x = -0.18;
+  }
+  setPantsLevel(p, st.pants);
+  return st;
 }
 
 /* =====================================================================
@@ -930,7 +983,8 @@ function addCrowdPerson(x, z, spots, longHair = false, cos = null) {
     pants: pantsColors[Math.floor(Math.random() * pantsColors.length)],
     skin: [0xf0c7a4, 0xd9a77f, 0xf4d4ba, 0xc68d64][Math.floor(Math.random() * 4)],
     hair: [0x1b1b22, 0x2b1d17, 0x4a3324, 0x111111][Math.floor(Math.random() * 4)],
-    longHair
+    longHair, female: longHair, hoodie: Math.random() < 0.35,
+    shoeColor: Math.random() < 0.5 ? 0x3a3d45 : 0xd9d9d4
   });
   scene.add(p.group);
   p.group.position.set(x, 0, z);
@@ -954,11 +1008,11 @@ for (let i = 0; i < 4; i++) {
 // 偶尔出现的连体衣 cos 角色
 addCrowdPerson(4.2, 5.8, hallSpots, false, {
   shirt: 0xffb3d4, pants: 0xffb3d4, skin: 0xf4d4ba, hair: 0xffe6f2,
-  longHair: true, ears: 'bunny', onesie: true, tailColor: 0xfff0f6
+  longHair: true, ears: 'bunny', onesie: true, tailColor: 0xfff0f6, female: true, shoeColor: 0xfff0f6
 });
 addCrowdPerson(-4.6, 6.6, hallSpots, false, {
   shirt: 0xa9e3c6, pants: 0xa9e3c6, skin: 0xf0c7a4, hair: 0x7dc0a0,
-  ears: 'bear', onesie: true, tailColor: 0xd9f5e7
+  ears: 'bear', onesie: true, tailColor: 0xd9f5e7, female: true, shoeColor: 0xe4f4ec
 });
 
 function pickNewTarget(npc) {
@@ -1009,6 +1063,7 @@ function updateCrowd(dt) {
    固定剧情：男厕小便 / 女厕隔间上厕所
 ===================================================================== */
 const scripted = [];
+let activePeeZ = null;
 function makeScripted(opts) {
   const p = createPerson(opts.person);
   scene.add(p.group);
@@ -1032,7 +1087,7 @@ makeScripted({
 });
 makeScripted({
   name: '女厕蹲厕', kind: 'squat', useDur: 20,
-  person: { shirt: 0xd96aa8, pants: 0x4a3554, skin: 0xf2c9aa, hair: 0x231c26, longHair: true },
+  person: { shirt: 0x878d94, pants: 0x796a54, skin: 0xeac7b2, hair: 0x181514, longHair: true, hoodie: true, female: true, shoeColor: 0xe6e6e2 },
   path: [[9.6, 8.0], [12.7, 8.0], [14.9, 8.0], [16.8, 8.0], [18.4, 6.9], [18.9, 6.45], [20.35, 6.45], [21.1, 6.45]],
   use: { type: 'squat', x: 21.55, z: 6.45, standX: 20.35, standZ: 6.45, yaw: Math.PI / 2 }
 });
@@ -1077,33 +1132,37 @@ function updateScripted(dt) {
     // state === 'use'
     s.useT += dt;
     const t = s.useT;
+    const st = applyToiletPose(s.p, t, s.useDur, s.use.x, s.use.z, s.use.yaw, dt);
     if (!s.spokenStart && t > 0.35) {
       s.spokenStart = true;
       speakOver((s.kind === 'squat' && s.name.indexOf('男') === 0 ? '男厕蹲厕：' : '女厕蹲厕：') + '马上就好…', 2.8);
     }
-    if (!s.soundStarted && t > 0.7) {
+    if (!s.soundStarted && t > 2.9) {
       s.soundStarted = true;
-      startWaterSound(Math.max(0.8, s.useDur - 1.5));
+      startWaterSound(Math.max(0.8, s.useDur - 4.6));
     }
-    s.p.group.position.set(s.use.x, -0.46, s.use.z);
-    s.p.group.rotation.y = s.use.yaw;
-    animateLimbs(s.p, dt, 'squat');
-    const down = t > 0.8 && t < s.useDur - 0.9;
-    setPantsDown(s.p, down);
-    if (t > 1.0 && t < s.useDur - 0.9) {
+    if (st.stage === 'pee') {
+      activePeeZ = s.use.z;
       s.streamAcc += dt;
-      while (s.streamAcc > 0.06) {
-        s.streamAcc -= 0.06;
-        spawnStream(21.43, 0.52, s.use.z + (Math.random() - 0.5) * 0.06,
-          -0.08 + (Math.random() - 0.5) * 0.04, -0.85, (Math.random() - 0.5) * 0.05);
+      while (s.streamAcc > 0.045) {
+        s.streamAcc -= 0.045;
+        spawnStream(21.43, 0.52, s.use.z + (Math.random() - 0.5) * 0.05,
+          -0.08 + (Math.random() - 0.5) * 0.04, -0.9, (Math.random() - 0.5) * 0.04);
       }
     }
+    if (!s.spokenEnd && st.stage === 'standup') {
+      s.spokenEnd = true;
+      stopWaterSound();
+      playFlush();
+      speakOver(s.name.indexOf('男') === 0 ? '男厕蹲厕：冲水中…' : '女厕蹲厕：冲水中…', 2.0);
+    }
     if (s.useT >= s.useDur) {
+      stopWaterSound();
       if (!s.spokenEnd) {
         s.spokenEnd = true;
         playFlush();
-        speakOver(s.name.indexOf('男') === 0 ? '男厕蹲厕：舒服了～' : '女厕蹲厕：轻松多了～', 2.4);
       }
+      speakOver(s.name.indexOf('男') === 0 ? '男厕蹲厕：舒服了～' : '女厕蹲厕：轻松多了～', 2.2);
       setPantsDown(s.p, false);
       s.x = s.use.standX; s.z = s.use.standZ;
       s.p.group.position.set(s.x, 0, s.z);
@@ -1117,14 +1176,27 @@ function updateScripted(dt) {
 /* =====================================================================
    水珠粒子
 ===================================================================== */
-const streamMat = new THREE.MeshBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: 0.9 });
-const streamGeo = new THREE.SphereGeometry(0.021, 5, 5);
+const streamMat = new THREE.MeshBasicMaterial({ color: 0xffd21a, transparent: true, opacity: 0.95 });
+const streamGeo = new THREE.SphereGeometry(0.024, 6, 6);
 const streamPool = [];
-for (let i = 0; i < 60; i++) {
+for (let i = 0; i < 90; i++) {
   const mesh = new THREE.Mesh(streamGeo, streamMat);
   mesh.visible = false;
   scene.add(mesh);
   streamPool.push({ mesh, life: 0, vx: 0, vy: 0, vz: 0 });
+}
+// 黄色尿流
+const streamBeam = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.010, 0.014, 1, 8),
+  new THREE.MeshBasicMaterial({ color: 0xffd21a, transparent: true, opacity: 0.78 })
+);
+streamBeam.visible = false;
+scene.add(streamBeam);
+function updateStreamBeam() {
+  if (activePeeZ === null) { streamBeam.visible = false; return; }
+  streamBeam.visible = true;
+  streamBeam.position.set(21.45, 0.32, activePeeZ);
+  streamBeam.scale.set(1, 0.46, 1);
 }
 function spawnStream(x, y, z, vx, vy, vz) {
   for (const s of streamPool) {
@@ -1283,15 +1355,15 @@ function startToiletUse(point) {
   if (player.usingToilet) return;
   player.usingToilet = {
     point, t: 0, dur: 20,
-    ret: { yaw: player.yaw, pitch: player.pitch }
+    ret: { yaw: player.yaw, pitch: player.pitch },
+    soundStarted: false, flushed: false, blend: 0
   };
   useStreamAcc = 0;
   useOverlay.classList.add('show');
-  useText.textContent = '准备中…';
+  useText.textContent = '脱裤子…';
   useBar.style.width = '0%';
   btnAction.classList.remove('show');
   ensureAudio();
-  startWaterSound(Math.max(1, player.usingToilet.dur - 1.4));
 }
 function updateToiletUse(dt) {
   const u = player.usingToilet;
@@ -1299,21 +1371,34 @@ function updateToiletUse(dt) {
   u.t += dt;
   const prog = Math.min(1, u.t / u.dur);
   useBar.style.width = Math.round(prog * 100) + '%';
-  if (u.t < 0.7) useText.textContent = '准备中…';
-  else if (u.t < u.dur - 0.8) useText.textContent = '正在上厕所… ' + Math.max(1, Math.ceil(u.dur - u.t)) + 's';
-  else useText.textContent = '冲水中…';
+  const st = toiletStage(u.t, u.dur);
+  if (st.stage === 'undress') useText.textContent = '脱裤子…';
+  else if (st.stage === 'squatdown') useText.textContent = '蹲下…';
+  else if (st.stage === 'pee') useText.textContent = '正在上厕所… ' + Math.max(1, Math.ceil(u.dur - 1.6 - u.t)) + 's';
+  else if (st.stage === 'standup') useText.textContent = '冲水中…';
+  else useText.textContent = '穿裤子…';
   const point = u.point;
-  if (u.t > 1.0 && u.t < u.dur - 0.9) {
+  if (!u.soundStarted && u.t > 2.9) {
+    u.soundStarted = true;
+    startWaterSound(Math.max(0.8, u.dur - 4.6));
+  }
+  if (st.stage === 'pee') {
+    activePeeZ = point.sitZ;
     useStreamAcc += dt;
-    while (useStreamAcc > 0.06) {
-      useStreamAcc -= 0.06;
-      spawnStream(21.43, 0.52, point.sitZ + (Math.random() - 0.5) * 0.06,
-        -0.08 + (Math.random() - 0.5) * 0.04, -0.85, (Math.random() - 0.5) * 0.05);
+    while (useStreamAcc > 0.045) {
+      useStreamAcc -= 0.045;
+      spawnStream(21.43, 0.52, point.sitZ + (Math.random() - 0.5) * 0.05,
+        -0.08 + (Math.random() - 0.5) * 0.04, -0.9, (Math.random() - 0.5) * 0.04);
     }
+  }
+  if (!u.flushed && st.stage === 'standup') {
+    u.flushed = true;
+    stopWaterSound();
+    playFlush();
   }
   if (u.t >= u.dur) {
     stopWaterSound();
-    playFlush();
+    if (!u.flushed) { u.flushed = true; playFlush(); }
     speakOver('舒服了～', 2.5);
     player.yaw = u.ret.yaw; player.pitch = u.ret.pitch;
     player.usingToilet = null;
@@ -1519,10 +1604,8 @@ function updatePlayerCharacter(dt, moving) {
   if (!p.group.visible) return;
   if (player.usingToilet) {
     const u = player.usingToilet;
-    p.group.position.set(u.point.sitX, -0.46, u.point.sitZ);
-    p.group.rotation.y = u.point.sitYaw;
-    animateLimbs(p, dt, 'squat');
-    setPantsDown(p, u.t > 0.8 && u.t < u.dur - 0.9);
+    const st = applyToiletPose(p, u.t, u.dur, u.point.sitX, u.point.sitZ, u.point.sitYaw, dt);
+    u.blend = st.blend;
   } else {
     p.group.position.set(player.x, player.y, player.z);
     p.group.rotation.y = player.yaw;
@@ -1539,14 +1622,15 @@ function updateCamera(dt) {
     camPitch = player.pitch;
   } else if (player.usingToilet && player.usingToilet.point.kind === 'squat') {
     const pt = player.usingToilet.point;
-    const target = new THREE.Vector3(21.55, 1.13, pt.sitZ);
+    const b = player.usingToilet.blend || 0;
+    const target = new THREE.Vector3(20.35 + (21.55 - 20.35) * b, 1.68 - 0.55 * b, pt.sitZ);
     camera.position.lerp(target, 1 - Math.exp(-dt * 9));
     const ty = Math.PI / 2;
     let dy = ty - camYaw;
     while (dy > Math.PI) dy -= Math.PI * 2;
     while (dy < -Math.PI) dy += Math.PI * 2;
     camYaw += dy * (1 - Math.exp(-dt * 9));
-    camPitch += (-0.28 - camPitch) * (1 - Math.exp(-dt * 9));
+    camPitch += ((-0.28 * b) - camPitch) * (1 - Math.exp(-dt * 9));
   } else {
     const target = new THREE.Vector3(player.x, player.y + eyeHeight, player.z);
     const rate = player.usingToilet ? 1 - Math.exp(-dt * 9) : 1;
@@ -1645,6 +1729,7 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   elapsed += dt;
+  activePeeZ = null;
 
   // NPC 自动说话 / 帮助淡出
   if (elapsed > nextChatter && elapsed >= speechLockUntil) {
@@ -1672,6 +1757,7 @@ function animate() {
   updateDoors(dt);
   updateTrain(dt);
   updateStreams(dt);
+  updateStreamBeam();
   updateAmbient(dt, elapsed);
   updateCamera(dt);
 
@@ -1688,7 +1774,7 @@ window.addEventListener('resize', () => {
 // 开场
 renderer.render(scene, camera);
 document.getElementById('loading').classList.add('hide');
-window.__subway = { scene, camera, renderer, player, colliders, crowd, scripted, interactPoints, playerPerson, animateLimbs, setPantsDown, startToiletUse, nearestInteract, toggleFreeCamera, setPlayerPos(x, z, yaw) { player.x = x; player.z = z; if (yaw != null) player.yaw = yaw; } };
+window.__subway = { scene, camera, renderer, player, colliders, crowd, scripted, interactPoints, playerPerson, animateLimbs, setPantsDown, applyToiletPose, toiletStage, startToiletUse, nearestInteract, toggleFreeCamera, setPlayerPos(x, z, yaw) { player.x = x; player.z = z; if (yaw != null) player.yaw = yaw; } };
 animate();
 </script>
 </body>
