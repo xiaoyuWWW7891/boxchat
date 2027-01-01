@@ -1,0 +1,1496 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#14161c">
+<title>重慶南站 · 3D 地铁探索</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#111318;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+  #game{position:fixed;inset:0;z-index:0}
+  #game canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+  #ui{position:fixed;inset:0;z-index:10;pointer-events:none}
+
+  .speech{
+    position:absolute;left:12px;right:118px;top:calc(env(safe-area-inset-top) + 14px);
+    display:flex;align-items:center;gap:10px;
+    padding:10px 16px;border-radius:999px;
+    background:rgba(20,22,28,.80);
+    border:1px solid rgba(255,255,255,.16);
+    box-shadow:0 10px 28px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.22);
+    backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);
+    color:#fff;font-size:14px;font-weight:600;letter-spacing:.2px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    transition:opacity .6s ease, transform .6s ease;
+  }
+  .speech .spk{
+    flex:0 0 30px;width:30px;height:30px;border-radius:50%;
+    display:grid;place-items:center;font-size:15px;
+    background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.2);
+  }
+  .speech.hide{opacity:0;transform:translateY(-12px)}
+
+  .top-actions{
+    position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 14px);
+    display:flex;flex-direction:column;gap:8px;align-items:flex-end;
+  }
+  .btn-ui{
+    pointer-events:auto;border:1px solid rgba(255,255,255,.28);
+    background:linear-gradient(135deg,rgba(255,255,255,.24),rgba(255,255,255,.07));
+    color:#fff;padding:10px 13px;border-radius:14px;
+    font:700 12.5px/1.2 inherit;letter-spacing:.3px;cursor:pointer;
+    box-shadow:0 8px 22px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.38);
+    backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);
+    white-space:nowrap;
+  }
+  .btn-ui.active{
+    background:linear-gradient(135deg,rgba(120,220,255,.88),rgba(130,150,255,.9));
+    color:#061426;border-color:rgba(255,255,255,.6);
+  }
+  .mode-tip{
+    position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 60px);
+    font-size:11px;color:rgba(255,255,255,.72);text-align:right;
+    text-shadow:0 1px 8px rgba(0,0,0,.7);display:none;
+  }
+  body.free-mode .mode-tip{display:block}
+
+  .hint{
+    position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 64px);transform:translateX(-50%);
+    padding:6px 13px;border-radius:999px;font-size:11.5px;color:rgba(255,255,255,.78);
+    background:rgba(10,12,16,.42);border:1px solid rgba(255,255,255,.12);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);white-space:nowrap;
+    transition:opacity .8s ease;
+  }
+  .hint.hide{opacity:0}
+
+  .crosshair{
+    position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;
+    background:rgba(255,255,255,.62);box-shadow:0 0 6px rgba(0,0,0,.6);opacity:.6;
+  }
+  body.free-mode .crosshair{opacity:.28}
+
+  .joystick{
+    position:absolute;left:22px;bottom:calc(env(safe-area-inset-bottom) + 24px);
+    width:124px;height:124px;border-radius:50%;
+    background:radial-gradient(circle at 50% 45%, rgba(255,255,255,.12), rgba(255,255,255,.04) 70%);
+    border:2px solid rgba(255,255,255,.32);
+    box-shadow:0 10px 28px rgba(0,0,0,.32), inset 0 0 22px rgba(255,255,255,.08);
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    pointer-events:auto;touch-action:none;
+  }
+  .joystick::after{
+    content:"";position:absolute;inset:18px;border-radius:50%;
+    border:1px dashed rgba(255,255,255,.16);pointer-events:none;
+  }
+  #joyKnob{
+    position:absolute;left:50%;top:50%;width:56px;height:56px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.92), rgba(220,230,245,.58) 60%, rgba(200,215,235,.42));
+    border:1px solid rgba(255,255,255,.65);
+    box-shadow:0 6px 16px rgba(0,0,0,.35), inset 0 2px 4px rgba(255,255,255,.7);
+    transform:translate(-50%,-50%);
+    pointer-events:none;
+  }
+
+  .right-controls{
+    position:absolute;right:18px;bottom:calc(env(safe-area-inset-bottom) + 24px);
+    display:flex;align-items:flex-end;gap:12px;
+  }
+  .ctl{
+    pointer-events:auto;border-radius:50%;border:1px solid rgba(255,255,255,.42);
+    background:linear-gradient(145deg,rgba(255,255,255,.26),rgba(255,255,255,.10));
+    color:#fff;font:800 15px/1 inherit;cursor:pointer;
+    width:64px;height:64px;
+    box-shadow:0 10px 24px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.55);
+    backdrop-filter:blur(12px) saturate(1.4);-webkit-backdrop-filter:blur(12px) saturate(1.4);
+    touch-action:none;
+  }
+  .ctl:active{transform:scale(.94)}
+  .ctl.jump{width:76px;height:76px;font-size:17px;background:linear-gradient(145deg,rgba(255,255,255,.32),rgba(230,240,255,.14))}
+  .ctl.down{width:56px;height:56px;font-size:18px;display:none}
+  body.free-mode .ctl.down{display:block}
+  .ctl.action{
+    width:auto;height:50px;border-radius:999px;padding:0 16px;font-size:13.5px;display:none;
+    background:linear-gradient(135deg,rgba(125,225,255,.88),rgba(130,155,255,.9));color:#061426;
+    border-color:rgba(255,255,255,.65);
+  }
+  .ctl.action.show{display:block}
+
+  .use-overlay{
+    position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 158px);transform:translateX(-50%);
+    min-width:200px;padding:12px 18px 11px;border-radius:18px;
+    background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,.06)),rgba(18,20,28,.72);
+    border:1px solid rgba(255,255,255,.26);
+    box-shadow:0 12px 32px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.4);
+    backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);
+    color:#fff;text-align:center;font-size:13px;font-weight:600;letter-spacing:.4px;
+    display:none;
+  }
+  .use-overlay.show{display:block}
+  .use-bar{height:5px;border-radius:999px;background:rgba(255,255,255,.18);margin-top:8px;overflow:hidden}
+  .use-bar i{display:block;height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#9fe9ff,#ffe27a);transition:width .12s linear}
+
+  #toast{
+    position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 218px);transform:translate(-50%,10px);
+    padding:10px 16px;border-radius:14px;background:rgba(16,18,26,.88);
+    border:1px solid rgba(255,255,255,.2);color:#fff;font-size:13px;
+    opacity:0;transition:.25s;pointer-events:none;white-space:nowrap;
+  }
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+  .loading{
+    position:fixed;inset:0;z-index:30;display:grid;place-items:center;
+    background:radial-gradient(circle at 50% 40%,#242936,#0d0f14 75%);
+    color:#fff;text-align:center;transition:opacity .5s ease;
+  }
+  .loading.hide{opacity:0;pointer-events:none}
+  .loading .spinner{
+    width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,255,255,.18);
+    border-top-color:#8fe4ff;margin:0 auto 14px;animation:spin 1s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .loading p{margin:0;font-size:13px;color:rgba(255,255,255,.72);letter-spacing:1px}
+  @media (max-width:380px){
+    .joystick{width:112px;height:112px;left:14px}
+    #joyKnob{width:50px;height:50px}
+    .right-controls{right:14px;gap:9px}
+    .ctl.jump{width:68px;height:68px}
+    .speech{right:104px;font-size:12.5px;padding:8px 12px}
+  }
+</style>
+</head>
+<body>
+<div id="game"></div>
+
+<div id="ui">
+  <div class="speech" id="speech">
+    <span class="spk" aria-hidden="true">🔊</span>
+    <span>三秒？我排二十分钟，他三秒？</span>
+  </div>
+  <div class="top-actions">
+    <button class="btn-ui" id="btnMode" type="button">自由视角</button>
+  </div>
+  <div class="mode-tip">拖动看方向 · 摇杆朝视线飞行<br>可穿墙 · ↑ 升 ↓ 降</div>
+  <div class="hint" id="help">拖动屏幕看四周 · 左下摇杆移动 · 靠近厕所可互动</div>
+  <div class="crosshair" aria-hidden="true"></div>
+
+  <div class="joystick" id="joyBase" aria-label="移动摇杆"><div id="joyKnob"></div></div>
+
+  <div class="right-controls">
+    <button class="ctl action" id="btnAction" type="button">上厕所</button>
+    <button class="ctl down" id="btnDown" type="button">↓</button>
+    <button class="ctl jump" id="btnJump" type="button">跳</button>
+  </div>
+
+  <div class="use-overlay" id="useOverlay">
+    <div id="useText">正在上厕所…</div>
+    <div class="use-bar"><i id="useBar"></i></div>
+  </div>
+  <div id="toast"></div>
+</div>
+
+<div class="loading" id="loading">
+  <div>
+    <div class="spinner"></div>
+    <p>正在进入重慶南站…</p>
+  </div>
+</div>
+
+<script type="module">
+let THREE;
+try {
+  THREE = await import('./three.module.min.js');
+} catch (e) {
+  THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.min.js');
+}
+
+/* =====================================================================
+   基础渲染
+===================================================================== */
+const host = document.getElementById('game');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+host.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x12141a);
+scene.fog = new THREE.Fog(0x15171d, 30, 68);
+
+const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.05, 130);
+camera.rotation.order = 'YXZ';
+
+const CEIL = 4.6;
+const HALL = { x1: -14, x2: 14, z1: -12, z2: 12 };
+const PLAT = { x1: -14, x2: 14, z1: -21, z2: -12 };
+const MEN = { x1: 14, x2: 23, z1: -3, z2: 4.2 };
+const WOMEN = { x1: 14, x2: 23, z1: 4.6, z2: 12 };
+
+const matCache = new Map();
+function std(color, rough = 0.86, metal = 0) {
+  const key = color + '|' + rough + '|' + metal;
+  if (!matCache.has(key)) {
+    matCache.set(key, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal }));
+  }
+  return matCache.get(key);
+}
+function basic(color, opacity = 1) {
+  return new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity });
+}
+
+const colliders = [];
+function addCollider(x1, x2, z1, z2) { colliders.push({ x1, x2, z1, z2 }); }
+
+function addBox(w, h, d, color, x, y, z, rough = 0.86, metal = 0, parent = scene) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), std(color, rough, metal));
+  m.position.set(x, y, z);
+  parent.add(m);
+  return m;
+}
+function addWall(cx, cz, w, d, color = 0xd9d3c6, h = CEIL, collide = true) {
+  const m = addBox(w, h, d, color, cx, h / 2, cz, 0.9, 0);
+  if (collide) addCollider(cx - w / 2, cx + w / 2, cz - d / 2, cz + d / 2);
+  return m;
+}
+
+/* =====================================================================
+   纹理 / 招牌
+===================================================================== */
+function makeFloorTex(base, line, accent) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = base; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+    if ((i + j) % 2 === 0) { g.fillStyle = accent; g.fillRect(i * 128, j * 128, 128, 128); }
+  }
+  g.strokeStyle = line; g.lineWidth = 4;
+  for (let i = 0; i <= 2; i++) {
+    g.beginPath(); g.moveTo(i * 128, 0); g.lineTo(i * 128, 256); g.stroke();
+    g.beginPath(); g.moveTo(0, i * 128); g.lineTo(256, i * 128); g.stroke();
+  }
+  for (let k = 0; k < 220; k++) {
+    g.fillStyle = k % 3 === 0 ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.055)';
+    g.fillRect(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 4, 2 + Math.random() * 3);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+function addFloor(cx, cz, w, d, tex, rx, ry, y = 0, rough = 0.52) {
+  tex.repeat.set(rx, ry);
+  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: rough, metalness: 0.06 });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.set(cx, y, cz);
+  scene.add(mesh);
+  return mesh;
+}
+
+function signTexture(parts, w = 1024, h = 256, bg = '#0b0c10') {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(255,255,255,.10)'; g.lineWidth = 6; g.strokeRect(6, 6, w - 12, h - 12);
+  for (const p of parts) {
+    g.fillStyle = p.color || '#ffd83c';
+    g.font = `${p.weight || 800} ${p.size || 64}px "PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif`;
+    g.textAlign = p.align || 'left';
+    g.textBaseline = 'middle';
+    g.fillText(p.text, p.x == null ? 34 : p.x, p.y == null ? h / 2 : p.y);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+function addSign(cfg) {
+  const tex = signTexture(cfg.parts, cfg.tw || 1024, cfg.th || 256);
+  const front = new THREE.MeshBasicMaterial({ map: tex });
+  const side = std(0x0b0c10, 0.7);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(cfg.w, cfg.h, 0.12), [side, side, side, side, front, front]);
+  m.position.set(cfg.x, cfg.y, cfg.z);
+  if (cfg.ry) m.rotation.y = cfg.ry;
+  scene.add(m);
+  if (cfg.rods) {
+    for (const rx of cfg.rods) {
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, CEIL - (cfg.y + cfg.h / 2), 6), std(0x444850, 0.5, 0.4));
+      rod.position.set(cfg.x + rx, (CEIL + cfg.y + cfg.h / 2) / 2, cfg.z);
+      scene.add(rod);
+    }
+  }
+  return m;
+}
+
+/* =====================================================================
+   世界：地面 / 墙面 / 天花板 / 灯光
+===================================================================== */
+const texHall = makeFloorTex('#b9aa93', '#958671', '#c2b49f');
+const texPlat = makeFloorTex('#b5a68f', '#91836f', '#beb09b');
+const texMen = makeFloorTex('#c6d2da', '#9baab5', '#d1dbe2');
+const texWomen = makeFloorTex('#d8c9d0', '#b09aa5', '#e1d4db');
+const texToilet = makeFloorTex('#e8eeee', '#bcc8cc', '#f0f4f4');
+
+addFloor(0, 0, 28, 24, texHall, 14, 12, 0, 0.5);
+addFloor(0, -16.5, 28, 9, texPlat, 14, 4.5, 0, 0.5);
+addFloor(18.5, 0.6, 9, 7.2, texMen, 5, 4, 0, 0.4);
+addFloor(18.5, 8.3, 9, 7.4, texWomen, 5, 4, 0, 0.4);
+addFloor(0, -24.5, 40, 7, makeFloorTex('#383a40', '#25272c', '#404248'), 14, 3, -1.2, 0.9);
+
+// 站台边黄色警示带
+addBox(28, 0.025, 0.34, 0xd8b33e, 0, 0.013, -20.72, 0.8);
+// 大厅深色盲道
+addBox(0.36, 0.012, 18, 0x655c56, -2.4, 0.012, 1.5, 0.9);
+addBox(0.36, 0.012, 18, 0x655c56, 2.4, 0.012, 1.5, 0.9);
+
+// 天花板
+const ceilMat = new THREE.MeshStandardMaterial({ color: 0xd9d7d0, roughness: 0.95, side: THREE.DoubleSide });
+const ceil = new THREE.Mesh(new THREE.PlaneGeometry(28, 40), ceilMat);
+ceil.rotation.x = Math.PI / 2;
+ceil.position.set(0, CEIL, -8);
+scene.add(ceil);
+const ceil2 = new THREE.Mesh(new THREE.PlaneGeometry(9, 15), ceilMat);
+ceil2.rotation.x = Math.PI / 2;
+ceil2.position.set(18.5, CEIL, 4.5);
+scene.add(ceil2);
+
+// 天花板灯板
+const lampMat = basic(0xfff7e4);
+for (const z of [8, 3, -2, -7, -12, -17]) {
+  for (const x of [-9, -4.5, 0, 4.5, 9]) {
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.05, 0.8), lampMat);
+    lamp.position.set(x, CEIL - 0.045, z);
+    scene.add(lamp);
+  }
+}
+for (const [x, z] of [[16.3, 0.4], [20.4, 0.4], [16.3, 5.6], [20.4, 5.6], [16.3, 9.6], [20.4, 9.6]]) {
+  const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.05, 0.5), lampMat);
+  lamp.position.set(x, CEIL - 0.045, z);
+  scene.add(lamp);
+}
+
+// 灯光
+scene.add(new THREE.HemisphereLight(0xfff6ea, 0x625850, 1.45));
+scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+const sunLight = new THREE.DirectionalLight(0xfff8ee, 1.15);
+sunLight.position.set(8, 16, 10);
+scene.add(sunLight);
+for (const [lx, ly, lz, inten, dist] of [
+  [-7, 4.0, 6, 55, 22], [7, 4.0, 6, 55, 22], [0, 4.0, -2, 50, 22],
+  [0, 4.0, -15, 45, 20], [18.5, 4.0, 0.6, 40, 16], [18.5, 4.0, 8.3, 40, 16]
+]) {
+  const pl = new THREE.PointLight(0xfff1dc, inten, dist, 1.6);
+  pl.position.set(lx, ly, lz);
+  scene.add(pl);
+}
+
+// 墙
+addWall(0, 12, 28, 0.4);                       // 大厅南墙
+addWall(-14, 0, 0.4, 24);                      // 大厅西墙
+addWall(14, -5.75, 0.4, 12.5);                 // 东墙（男厕门以南）
+addWall(14, 4.75, 0.4, 4.5);                   // 东墙（两厕所门之间）
+addWall(14, 10.5, 0.4, 3.0);                   // 东墙（女厕门以南）
+addWall(-9.25, -12, 9.5, 0.4);                 // 北墙左
+addWall(9.25, -12, 9.5, 0.4);                  // 北墙右
+addWall(-14, -16.5, 0.4, 9);                   // 站台西墙
+addWall(14, -16.5, 0.4, 9);                    // 站台东墙
+addCollider(-14, 14, -21.25, -21.0);           // 站台边缘隐形护栏（防止掉轨）
+addWall(0, -28, 40, 0.5, 0x2a2c32, CEIL);      // 轨道远端墙
+
+// 厕所外墙
+addWall(18.5, -3, 9, 0.4, 0xcbd2d8);           // 男厕北墙
+addWall(18.5, 4.2, 9, 0.4, 0xcbd2d8);          // 男厕南墙
+addWall(23, 0.6, 0.4, 7.2, 0xcbd2d8);          // 男厕东墙
+addWall(18.5, 4.6, 9, 0.4, 0xd6c7ce);          // 女厕北墙
+addWall(18.5, 12, 9, 0.4, 0xd6c7ce);           // 女厕南墙
+addWall(23, 8.3, 0.4, 7.4, 0xd6c7ce);          // 女厕东墙
+
+// 轨道
+addBox(40, 0.08, 0.12, 0x9aa0a8, 0, -1.12, -24.7, 0.4, 0.75);
+addBox(40, 0.08, 0.12, 0x9aa0a8, 0, -1.12, -23.3, 0.4, 0.75);
+for (let x = -18; x <= 18; x += 1.5) {
+  addBox(0.25, 0.08, 2.2, 0x5b4a3d, x, -1.15, -24, 0.95);
+}
+
+// 柱子
+const pillarPositions = [[-8, -4], [8, -4], [-8, 4], [8, 4], [-12, -8], [12, -8]];
+for (const [px, pz] of pillarPositions) {
+  const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, CEIL, 20), std(0xe3e1da, 0.35, 0.05));
+  cyl.position.set(px, CEIL / 2, pz);
+  scene.add(cyl);
+  for (const y of [1.15, 2.6, 4.2]) {
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.585, 0.585, 0.12, 20), std(0x6d7178, 0.5, 0.25));
+    band.position.set(px, y, pz);
+    scene.add(band);
+  }
+  addCollider(px - 0.56, px + 0.56, pz - 0.56, pz + 0.56);
+}
+
+/* =====================================================================
+   招牌
+===================================================================== */
+addSign({
+  x: 5.6, y: 3.7, z: 1.25, w: 10.6, h: 1.34, rods: [-4.2, 4.2],
+  parts: [
+    { text: 'M6/M5/M4 桃園機場捷運', size: 70, color: '#ffd83c', x: 34, y: 84 },
+    { text: '重慶南 Chongqing', size: 62, color: '#ffd83c', x: 34, y: 184 }
+  ]
+});
+addSign({
+  x: -6.2, y: 3.7, z: 1.45, w: 5.3, h: 1.2, rods: [-1.9, 1.9], tw: 640, th: 256,
+  parts: [
+    { text: '板南線 ↑', size: 74, color: '#ffd83c', x: 32, y: 86 },
+    { text: 'Bannan Line', size: 50, color: '#f2f2f2', x: 32, y: 184 }
+  ]
+});
+addSign({
+  x: 6.6, y: 3.3, z: 7.0, w: 5.0, h: 0.86, rods: [-2.0, 2.0], tw: 900, th: 180,
+  parts: [
+    { text: '出口 Exit  ·  厕所 Toilet →', size: 58, color: '#ffd83c', x: 30, y: 94 }
+  ]
+});
+// 厕所门头
+addSign({
+  x: 13.76, y: 3.15, z: 1.5, w: 2.4, h: 0.68, ry: -Math.PI / 2, tw: 640, th: 180,
+  parts: [{ text: '男厕 MEN', size: 66, color: '#7fd4ff', x: 320, y: 94, align: 'center' }]
+});
+addSign({
+  x: 13.76, y: 3.15, z: 8.0, w: 2.4, h: 0.68, ry: -Math.PI / 2, tw: 640, th: 180,
+  parts: [{ text: '女厕 WOMEN', size: 60, color: '#ffb3d9', x: 320, y: 94, align: 'center' }]
+});
+
+/* =====================================================================
+   大厅设施：闸机 / 长椅 / 贩卖机 / 盆栽
+===================================================================== */
+for (const gx of [-8, -6, -4, 4, 6, 8]) {
+  addBox(0.55, 1.05, 1.7, 0xc5cad0, gx, 0.525, -8.2, 0.45, 0.55);
+  addBox(0.58, 0.06, 1.2, 0x30343a, gx, 1.08, -8.2, 0.5, 0.3);
+  addBox(0.08, 0.08, 0.25, 0x35e08a, gx, 1.12, -8.2, 0.5, 0.2); // 绿灯
+  addCollider(gx - 0.3, gx + 0.3, -9.05, -7.35);
+}
+// 闸机上方小牌
+addSign({
+  x: 0, y: 3.0, z: -8.2, w: 4.0, h: 0.62, rods: [-1.4, 1.4], tw: 640, th: 140,
+  parts: [{ text: '进出站 GATES', size: 52, color: '#ffd83c', x: 320, y: 72, align: 'center' }]
+});
+
+// 长椅
+for (const bz of [2.2, 7.0]) {
+  addBox(0.58, 0.12, 3.2, 0x3a4e66, -12.85, 0.46, bz, 0.55, 0.15);
+  addBox(0.12, 0.55, 3.2, 0x33465c, -13.14, 0.78, bz, 0.55, 0.15);
+  addBox(0.1, 0.42, 0.12, 0x2a2d33, -12.7, 0.22, bz - 1.35, 0.5, 0.4);
+  addBox(0.1, 0.42, 0.12, 0x2a2d33, -12.7, 0.22, bz + 1.35, 0.5, 0.4);
+  addCollider(-13.25, -12.5, bz - 1.7, bz + 1.7);
+}
+
+// 贩卖机
+addBox(1.05, 2.15, 0.92, 0xd8dde2, 13.25, 1.075, -4.4, 0.45, 0.25);
+const vendFront = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 1.35), basic(0x8fd6ff));
+vendFront.position.set(12.72, 1.35, -4.4); vendFront.rotation.y = -Math.PI / 2; scene.add(vendFront);
+addCollider(12.7, 13.75, -4.9, -3.9);
+
+// 盆栽
+function addPlant(x, z) {
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.34, 0.55, 12), std(0xb35c3e, 0.8));
+  pot.position.set(x, 0.275, z); scene.add(pot);
+  for (let i = 0; i < 7; i++) {
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.22 + Math.random() * 0.1, 8, 6), std(0x2f8a4d, 0.9));
+    leaf.position.set(x + (Math.random() - 0.5) * 0.5, 0.78 + Math.random() * 0.5, z + (Math.random() - 0.5) * 0.5);
+    leaf.scale.y = 0.85 + Math.random() * 0.5;
+    scene.add(leaf);
+  }
+  addCollider(x - 0.3, x + 0.3, z - 0.3, z + 0.3);
+}
+addPlant(-12.2, 10.2);
+addPlant(11.5, 9.6);
+addPlant(12.6, -10.8);
+
+/* =====================================================================
+   厕所内部：男厕 / 女厕
+===================================================================== */
+function addToilet(x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  const white = std(0xf2f4f5, 0.35, 0.05);
+  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.24, 0.38, 16), white);
+  bowl.position.y = 0.24; bowl.scale.z = 1.06; g.add(bowl);
+  const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.17, 0.05, 16), std(0x6f8792, 0.4));
+  inner.position.y = 0.43; inner.scale.z = 1.06; g.add(inner);
+  const seat = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.035, 8, 20), white);
+  seat.rotation.x = Math.PI / 2; seat.position.y = 0.45; g.add(seat);
+  const tank = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.58, 0.52), white);
+  tank.position.set(0.43, 0.56, 0); g.add(tank);
+  const flush = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.12, 0.12), std(0x9daab4, 0.3, 0.6));
+  flush.position.set(0.54, 0.86, 0); g.add(flush);
+  scene.add(g);
+  addCollider(x - 0.42, x + 0.56, z - 0.38, z + 0.38);
+  return g;
+}
+function addUrinal(x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  const white = std(0xf2f4f5, 0.35, 0.05);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.95, 0.06), white);
+  back.position.set(0, 1.0, 0.03); g.add(back);
+  const bowl = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 0.28), white);
+  bowl.position.set(0, 0.88, 0.16); g.add(bowl);
+  const hole = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.28, 0.04), std(0x6f8792, 0.4));
+  hole.position.set(0, 0.9, 0.305); g.add(hole);
+  const sensor = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.04), std(0x7de2ff, 0.3, 0.2));
+  sensor.position.set(0, 1.28, 0.07); g.add(sensor);
+  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.72, 8), std(0xaeb7bf, 0.35, 0.6));
+  pipe.position.set(0, 0.42, 0.03); g.add(pipe);
+  scene.add(g);
+  addCollider(x - 0.3, x + 0.3, z - 0.05, z + 0.34);
+}
+function addPartition(x1, x2, z) {
+  addBox(x2 - x1, 2.15, 0.12, 0xb9c7d0, (x1 + x2) / 2, 1.075, z, 0.5, 0.1);
+  addCollider(x1, x2, z - 0.08, z + 0.08);
+}
+function addSinkRow(xs, zCounter, zMirror, wallSide) {
+  const minX = Math.min(...xs) - 0.85, maxX = Math.max(...xs) + 0.85;
+  const w = maxX - minX, cx = (minX + maxX) / 2;
+  addBox(w, 0.82, 0.55, 0xd8dde0, cx, 0.41, zCounter, 0.45, 0.1);
+  addCollider(minX, maxX, zCounter - 0.3, zCounter + 0.3);
+  for (const sx of xs) {
+    const basin = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.12, 16), std(0xf7f9fa, 0.35));
+    basin.position.set(sx, 0.86, zCounter); scene.add(basin);
+    addBox(0.06, 0.2, 0.06, 0x9fabb3, sx, 1.0, zCounter + (wallSide === 'north' ? 0.2 : -0.2), 0.4, 0.5);
+  }
+  const mirror = addBox(w - 0.4, 1.25, 0.04, 0xb9d6e4, cx, 1.95, zMirror, 0.15, 0.65);
+  mirror.material = std(0xb9d6e4, 0.12, 0.75);
+}
+
+// 男厕
+for (const ux of [16.2, 17.6, 19.0]) addUrinal(ux, -2.9);
+for (const dx of [15.4, 16.9, 18.3, 19.7]) {
+  addBox(0.08, 1.45, 0.72, 0xb9c7d0, dx, 0.725, -2.64, 0.5, 0.1);
+  addCollider(dx - 0.05, dx + 0.05, -3.0, -2.28);
+}
+addPartition(20.4, 23, -0.4);
+addToilet(22.35, -1.6);
+addSinkRow([15.4, 17.2, 19.0], 3.68, 3.97, 'south');
+
+// 女厕
+addPartition(20.4, 23, 4.7);
+addPartition(20.4, 23, 7.1);
+addPartition(20.4, 23, 9.5);
+const womenToiletZ = [5.9, 8.3, 10.75];
+for (const tz of womenToiletZ) addToilet(22.35, tz);
+addSinkRow([15.3, 16.9, 18.5], 5.12, 4.83, 'north');
+
+// 厕所内标识
+addSign({
+  x: 16.5, y: 2.7, z: -2.75, w: 2.2, h: 0.55, tw: 520, th: 130,
+  parts: [{ text: '男厕 · MEN', size: 54, color: '#bfe9ff', x: 260, y: 66, align: 'center' }]
+});
+addSign({
+  x: 16.4, y: 2.7, z: 4.84, w: 2.2, h: 0.55, tw: 520, th: 130,
+  parts: [{ text: '女厕 · WOMEN', size: 46, color: '#ffd0e8', x: 260, y: 66, align: 'center' }]
+});
+// 隔间里的挂钩/纸架小装饰
+for (const tz of [-1.6, ...womenToiletZ]) {
+  addBox(0.12, 0.18, 0.25, 0xc8cdd3, 22.75, 1.15, tz + 0.45, 0.5, 0.2);
+}
+
+// 隔间门（靠近或有人时自动打开）
+const stallDoors = [];
+function createStallDoor(hingeX, hingeZ, width, zCenter) {
+  const pivot = new THREE.Group();
+  pivot.position.set(hingeX, 0, hingeZ);
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.95, width), std(0x9fb5c4, 0.35, 0.08));
+  panel.position.set(0, 1.0, width / 2);
+  pivot.add(panel);
+  const edge = new THREE.Mesh(new THREE.BoxGeometry(0.075, 1.98, 0.06), std(0x71828e, 0.4, 0.3));
+  edge.position.set(0, 1.0, width);
+  pivot.add(edge);
+  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.12, 0.16), std(0xdfe6ec, 0.3, 0.6));
+  handle.position.set(-0.06, 1.02, width - 0.16); pivot.add(handle);
+  scene.add(pivot);
+  stallDoors.push({ pivot, x: hingeX, z: zCenter, target: 0.08, angle: 0.08 });
+}
+createStallDoor(20.4, -2.65, 2.1, -1.6);
+createStallDoor(20.4, 4.9, 2.0, 5.9);
+createStallDoor(20.4, 7.3, 2.0, 8.3);
+createStallDoor(20.4, 9.75, 2.0, 10.75);
+
+// 洗手池水流
+const sinkStreams = [];
+for (const [sx, sz, dir] of [[15.4, 3.44, 1], [17.2, 3.44, 1], [19.0, 3.44, 1], [15.3, 5.36, -1], [16.9, 5.36, -1], [18.5, 5.36, -1]]) {
+  const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.22, 6), basic(0xaee9ff, 0.6));
+  stream.position.set(sx, 0.82, sz);
+  scene.add(stream);
+  sinkStreams.push(stream);
+}
+
+/* =====================================================================
+   列车
+===================================================================== */
+const train = new THREE.Group();
+scene.add(train);
+const trainDoors = [];
+const trainCar = (ox) => {
+  const car = new THREE.Group();
+  car.position.x = ox;
+  const bodyMat = std(0xdfe4e8, 0.35, 0.35);
+  addBox(5.8, 3.0, 2.8, 0xdfe4e8, 0, 1.55, 0, 0.35, 0.35, car);
+  addBox(5.84, 0.22, 2.84, 0x2f7fd6, 0, 1.62, 0, 0.35, 0.2, car);
+  addBox(5.84, 0.16, 2.84, 0xffd24a, 0, 0.92, 0, 0.4, 0.1, car);
+  // 车窗（站台侧 +Z）
+  for (const wx of [-2.0, -0.8, 0.8, 2.0]) {
+    addBox(0.92, 0.8, 0.04, 0x162a3d, wx, 1.95, 1.415, 0.3, 0.2, car);
+    const outer = addBox(0.98, 0.86, 0.03, 0x7fd6ff, wx, 1.95, 1.405, 0.3, 0.1, car);
+    outer.material = basic(0x6fb8de);
+  }
+  // 车门（两扇，可滑动）
+  for (const dir of [-1, 1]) {
+    const door = new THREE.Group();
+    const panel = addBox(0.62, 2.15, 0.06, 0xb9c4cc, dir * 0.32, 1.35, 1.42, 0.35, 0.3, door);
+    addBox(0.42, 0.66, 0.04, 0x7fd6ff, dir * 0.32, 1.72, 1.455, 0.3, 0.1, door).material = basic(0x6fb8de);
+    car.add(door);
+    trainDoors.push({ group: door, baseX: dir * 0.32, dir, offset: 0 });
+  }
+  train.add(car);
+};
+[-9.3, -3.1, 3.1, 9.3].forEach(trainCar);
+// 车头灯
+addBox(0.12, 0.28, 0.5, 0xfff3b0, -13.2, 1.2, 1.0, 0.3, 0.1, train).material = basic(0xfff3b0);
+addBox(0.12, 0.28, 0.5, 0xfff3b0, -13.2, 1.2, -1.0, 0.3, 0.1, train).material = basic(0xfff3b0);
+train.position.set(-60, 0, -24.1);
+const trainState = { mode: 'wait', timer: 3, x: -60, speed: 10, doorOpen: 0 };
+
+/* =====================================================================
+   人物模型
+===================================================================== */
+function createPerson(opts = {}) {
+  const g = new THREE.Group();
+  const skinMat = std(opts.skin || 0xf0c7a4, 0.85);
+  const shirtMat = std(opts.shirt || 0x3b6fd8, 0.88);
+  const pantsMat = std(opts.pants || 0x2b3142, 0.88);
+  const hairMat = std(opts.hair || 0x1c1c24, 0.9);
+  const darkMat = std(0x16161c, 0.8);
+
+  function bx(parent, w, h, d, mat, x, y, z) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z); parent.add(m); return m;
+  }
+  bx(g, 0.54, 0.68, 0.30, shirtMat, 0, 1.20, 0);
+  bx(g, 0.48, 0.20, 0.28, pantsMat, 0, 0.88, 0);
+
+  const head = new THREE.Group();
+  head.position.set(0, 1.78, 0);
+  g.add(head);
+  bx(head, 0.46, 0.44, 0.42, skinMat, 0, 0, 0);
+  bx(head, 0.48, 0.14, 0.44, hairMat, 0, 0.20, 0.01);
+  if (opts.longHair) bx(head, 0.48, 0.60, 0.14, hairMat, 0, -0.20, 0.20);
+  else bx(head, 0.48, 0.20, 0.10, hairMat, 0, 0.04, 0.22);
+  bx(head, 0.06, 0.07, 0.02, darkMat, -0.10, 0.03, -0.215);
+  bx(head, 0.06, 0.07, 0.02, darkMat, 0.10, 0.03, -0.215);
+  bx(head, 0.10, 0.025, 0.02, darkMat, 0, -0.13, -0.215);
+
+  function makeArm(side) {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.37, 1.48, 0);
+    g.add(pivot);
+    bx(pivot, 0.16, 0.58, 0.18, shirtMat, 0, -0.29, 0);
+    bx(pivot, 0.14, 0.12, 0.16, skinMat, 0, -0.63, 0);
+    return pivot;
+  }
+  function makeLeg(side) {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.13, 0.86, 0);
+    g.add(pivot);
+    bx(pivot, 0.17, 0.82, 0.19, skinMat, 0, -0.41, 0);
+    const pantsLeg = bx(pivot, 0.205, 0.58, 0.225, pantsMat, 0, -0.30, 0);
+    bx(pivot, 0.19, 0.10, 0.28, darkMat, 0, -0.82, -0.05);
+    return { pivot, pants: pantsLeg };
+  }
+  const armL = makeArm(-1), armR = makeArm(1);
+  const legL = makeLeg(-1), legR = makeLeg(1);
+
+  return {
+    group: g, head, armL, armR, legL: legL.pivot, legR: legR.pivot,
+    pantsL: legL.pants, pantsR: legR.pants,
+    phase: Math.random() * 6, mode: 'idle', pantsDown: false
+  };
+}
+function setPantsDown(p, down) {
+  if (p.pantsDown === down) return;
+  p.pantsDown = down;
+  for (const m of [p.pantsL, p.pantsR]) {
+    if (down) {
+      m.position.y = -0.68; m.scale.set(1.12, 0.56, 1.12);
+    } else {
+      m.position.y = -0.30; m.scale.set(1, 1, 1);
+    }
+  }
+}
+function animateLimbs(p, dt, mode) {
+  p.mode = mode;
+  p.phase += dt * (mode === 'walk' ? 7.0 : 1.7);
+  if (mode === 'walk') {
+    const s = Math.sin(p.phase);
+    p.legL.rotation.x = s * 0.72; p.legR.rotation.x = -s * 0.72;
+    p.armL.rotation.x = -s * 0.55; p.armR.rotation.x = s * 0.55;
+    p.armL.rotation.z = 0.07; p.armR.rotation.z = -0.07;
+    p.head.rotation.y = Math.sin(p.phase * 0.5) * 0.05;
+  } else if (mode === 'sit') {
+    p.legL.rotation.x = 1.32; p.legR.rotation.x = 1.32;
+    p.armL.rotation.x = 0.58; p.armR.rotation.x = 0.58;
+    p.armL.rotation.z = 0.08; p.armR.rotation.z = -0.08;
+    p.head.rotation.y = 0;
+  } else if (mode === 'urinal') {
+    p.legL.rotation.x = 0; p.legR.rotation.x = 0;
+    p.armL.rotation.x = 0.10; p.armR.rotation.x = 0.10;
+    p.armL.rotation.z = 0.05; p.armR.rotation.z = -0.05;
+    p.head.rotation.y = 0;
+  } else {
+    const s = Math.sin(p.phase * 0.7);
+    p.legL.rotation.x = 0; p.legR.rotation.x = 0;
+    p.armL.rotation.x = s * 0.04; p.armR.rotation.x = -s * 0.04;
+    p.armL.rotation.z = 0.06; p.armR.rotation.z = -0.06;
+    p.head.rotation.y = s * 0.035;
+  }
+}
+
+/* =====================================================================
+   碰撞
+===================================================================== */
+function collidesAt(x, z, r = 0.33) {
+  for (const c of colliders) {
+    if (x > c.x1 - r && x < c.x2 + r && z > c.z1 - r && z < c.z2 + r) return true;
+  }
+  return false;
+}
+
+/* =====================================================================
+   玩家 + 自由视角
+===================================================================== */
+const player = {
+  x: 0, y: 0, z: 9.6, yaw: 0, pitch: -0.04,
+  vy: 0, onGround: true,
+  speed: 3.6, radius: 0.32,
+  freeCamera: false,
+  usingToilet: null
+};
+const freeCam = new THREE.Vector3();
+const eyeHeight = 1.68;
+
+const playerPerson = createPerson({ shirt: 0x2f8bd6, pants: 0x262d3d, skin: 0xf0c7a4, hair: 0x1b1b22 });
+scene.add(playerPerson.group);
+playerPerson.group.visible = false;
+
+const interactPoints = [
+  { kind: 'urinal', label: '上厕所', x: 17.6, z: -1.82, yaw: 0, name: '男厕小便池' },
+  { kind: 'toilet', label: '上厕所', x: 21.1, z: -1.6, yaw: -Math.PI / 2, sitX: 22.35, sitZ: -1.6, sitYaw: Math.PI / 2, name: '男厕隔间' },
+  ...womenToiletZ.map((z, i) => ({
+    kind: 'toilet', label: '上厕所', x: 21.1, z, yaw: -Math.PI / 2,
+    sitX: 22.35, sitZ: z, sitYaw: Math.PI / 2, name: '女厕隔间' + (i + 1)
+  }))
+];
+
+/* =====================================================================
+   人群 NPC
+===================================================================== */
+const crowd = [];
+const hallSpots = [
+  [-10.5, 9.2], [-6.5, 8.4], [-2, 9.2], [3.5, 9.0], [8.5, 8.2],
+  [10.5, 3.2], [9.2, -2.2], [5.6, -4.8], [1.2, -5.2], [-3.8, -4.6],
+  [-8.2, -2.4], [-10.8, 2.6], [-7.8, 6.6], [-3.2, 4.4], [3.4, 4.2],
+  [6.6, 1.2], [-3.0, -9.2], [3.2, -9.4], [0, 6.6], [-10.2, -6.2]
+];
+const platformSpots = [
+  [-10, -17.6], [-6, -14.2], [0, -18.2], [5.2, -14.4], [9.4, -18.0], [2.4, -16.0], [-3.4, -16.4]
+];
+const shirtColors = [0xd94b4b, 0x4b8f5a, 0x4b6fd8, 0xd9a441, 0x8f5cd9, 0xd96aa8, 0x3aa6a6, 0xc9c9cf, 0x7d6a52];
+const pantsColors = [0x252b38, 0x3d4350, 0x2f3a4a, 0x4d4a45, 0x1f232c];
+
+function addCrowdPerson(x, z, spots, longHair = false) {
+  const p = createPerson({
+    shirt: shirtColors[Math.floor(Math.random() * shirtColors.length)],
+    pants: pantsColors[Math.floor(Math.random() * pantsColors.length)],
+    skin: [0xf0c7a4, 0xd9a77f, 0xf4d4ba, 0xc68d64][Math.floor(Math.random() * 4)],
+    hair: [0x1b1b22, 0x2b1d17, 0x4a3324, 0x111111][Math.floor(Math.random() * 4)],
+    longHair
+  });
+  scene.add(p.group);
+  p.group.position.set(x, 0, z);
+  const npc = {
+    p, x, z, tx: x, tz: z, yaw: Math.random() * Math.PI * 2,
+    speed: 1.2 + Math.random() * 0.8,
+    state: 'pause', pauseT: 0.5 + Math.random() * 2.5,
+    stuck: 0, spots
+  };
+  crowd.push(npc);
+  return npc;
+}
+for (let i = 0; i < 11; i++) {
+  const s = hallSpots[i % hallSpots.length];
+  addCrowdPerson(s[0] + (Math.random() - 0.5) * 0.6, s[1] + (Math.random() - 0.5) * 0.6, hallSpots, i % 3 === 0);
+}
+for (let i = 0; i < 4; i++) {
+  const s = platformSpots[i % platformSpots.length];
+  addCrowdPerson(s[0] + (Math.random() - 0.5) * 0.4, s[1] + (Math.random() - 0.5) * 0.4, platformSpots, i % 2 === 0);
+}
+
+function pickNewTarget(npc) {
+  for (let tries = 0; tries < 12; tries++) {
+    const s = npc.spots[Math.floor(Math.random() * npc.spots.length)];
+    const nx = s[0] + (Math.random() - 0.5) * 0.8;
+    const nz = s[1] + (Math.random() - 0.5) * 0.8;
+    const d = Math.hypot(nx - npc.x, nz - npc.z);
+    if (d > 2.5 && !collidesAt(nx, nz, 0.35)) { npc.tx = nx; npc.tz = nz; return; }
+  }
+  npc.tx = npc.spots[0][0]; npc.tz = npc.spots[0][1];
+}
+function updateCrowd(dt) {
+  for (const npc of crowd) {
+    if (npc.state === 'pause') {
+      npc.pauseT -= dt;
+      animateLimbs(npc.p, dt, 'idle');
+      npc.p.group.position.y = Math.abs(Math.sin(npc.p.phase * 0.6)) * 0.008;
+      if (npc.pauseT <= 0) { pickNewTarget(npc); npc.state = 'walk'; npc.stuck = 0; }
+      continue;
+    }
+    const dx = npc.tx - npc.x, dz = npc.tz - npc.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 0.2) { npc.state = 'pause'; npc.pauseT = 0.6 + Math.random() * 2.6; continue; }
+    const step = npc.speed * dt;
+    const nx = npc.x + dx / dist * step;
+    const nz = npc.z + dz / dist * step;
+    const oldX = npc.x, oldZ = npc.z;
+    if (!collidesAt(nx, npc.z, 0.32)) npc.x = nx;
+    if (!collidesAt(npc.x, nz, 0.32)) npc.z = nz;
+    if (Math.hypot(npc.x - oldX, npc.z - oldZ) < step * 0.25) {
+      npc.stuck += dt;
+      if (npc.stuck > 1.2) { npc.state = 'pause'; npc.pauseT = 0.5; npc.stuck = 0; }
+    } else npc.stuck = 0;
+    const tyaw = Math.atan2(-(npc.tx - npc.x), -(npc.tz - npc.z));
+    let dy = tyaw - npc.yaw;
+    while (dy > Math.PI) dy -= Math.PI * 2;
+    while (dy < -Math.PI) dy += Math.PI * 2;
+    npc.yaw += dy * Math.min(1, dt * 7);
+    npc.p.group.position.set(npc.x, 0, npc.z);
+    npc.p.group.rotation.y = npc.yaw;
+    animateLimbs(npc.p, dt, 'walk');
+    npc.p.group.position.y = Math.abs(Math.sin(npc.p.phase)) * 0.028;
+  }
+}
+
+/* =====================================================================
+   固定剧情：男厕小便 / 女厕隔间上厕所
+===================================================================== */
+const scripted = [];
+function makeScripted(opts) {
+  const p = createPerson(opts.person);
+  scene.add(p.group);
+  const first = opts.path[0];
+  p.group.position.set(first[0], 0, first[1]);
+  const s = {
+    p, name: opts.name, kind: opts.kind, path: opts.path,
+    idx: 1, dir: 1, state: 'walk', speed: 1.85, yaw: 0,
+    x: first[0], z: first[1], useT: 0, useDur: opts.useDur, waitT: 1.5,
+    use: opts.use, streamAcc: 0
+  };
+  scripted.push(s);
+  return s;
+}
+makeScripted({
+  name: '男厕小便', kind: 'urinal', useDur: 6.2,
+  person: { shirt: 0x4b8f5a, pants: 0x2d3441, skin: 0xe7b892, hair: 0x1b1a18 },
+  path: [[10, 1.5], [12.7, 1.5], [14.8, 1.5], [16.6, 1.5], [17.6, -1.82]],
+  use: { type: 'urinal', x: 17.6, z: -1.82, yaw: 0 }
+});
+makeScripted({
+  name: '女厕隔间', kind: 'toilet', useDur: 7.2,
+  person: { shirt: 0xd96aa8, pants: 0x4a3554, skin: 0xf2c9aa, hair: 0x231c26, longHair: true },
+  path: [[9.6, 8.0], [12.7, 8.0], [14.9, 8.0], [17.6, 8.3], [20.6, 8.3], [22.0, 8.3]],
+  use: { type: 'toilet', x: 22.35, sitZ: 8.3, standX: 22.0, standZ: 8.3, yaw: Math.PI / 2 }
+});
+
+function updateScripted(dt) {
+  for (const s of scripted) {
+    if (s.state === 'wait') {
+      s.waitT -= dt;
+      animateLimbs(s.p, dt, 'idle');
+      s.p.group.position.set(s.path[0][0], 0, s.path[0][1]);
+      if (s.waitT <= 0) { s.state = 'walk'; s.idx = 1; s.dir = 1; }
+      continue;
+    }
+    if (s.state === 'walk') {
+      const target = s.path[s.idx];
+      const dx = target[0] - s.x, dz = target[1] - s.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 0.12) {
+        if (s.dir === 1 && s.idx === s.path.length - 1) {
+          s.state = 'use'; s.useT = 0; s.streamAcc = 0;
+        } else if (s.dir === -1 && s.idx === 0) {
+          s.state = 'wait'; s.waitT = 2.5 + Math.random() * 3;
+        } else {
+          s.idx += s.dir;
+        }
+        continue;
+      }
+      const step = Math.min(dist, s.speed * dt);
+      s.x += dx / dist * step; s.z += dz / dist * step;
+      const tyaw = Math.atan2(-dx, -dz);
+      let dy = tyaw - s.yaw;
+      while (dy > Math.PI) dy -= Math.PI * 2;
+      while (dy < -Math.PI) dy += Math.PI * 2;
+      s.yaw += dy * Math.min(1, dt * 8);
+      s.p.group.position.set(s.x, 0, s.z);
+      s.p.group.rotation.y = s.yaw;
+      animateLimbs(s.p, dt, 'walk');
+      s.p.group.position.y = Math.abs(Math.sin(s.p.phase)) * 0.028;
+      continue;
+    }
+    // state === 'use'
+    s.useT += dt;
+    const t = s.useT;
+    if (s.kind === 'urinal') {
+      s.p.group.position.set(s.use.x, 0, s.use.z);
+      s.p.group.rotation.y = s.use.yaw;
+      animateLimbs(s.p, dt, 'urinal');
+      setPantsDown(s.p, t > 0.5 && t < s.useDur - 0.7);
+      if (t > 0.9 && t < s.useDur - 0.7) {
+        s.streamAcc += dt;
+        while (s.streamAcc > 0.055) {
+          s.streamAcc -= 0.055;
+          spawnStream(s.use.x + (Math.random() - 0.5) * 0.06, 0.86, s.use.z - 0.12,
+            (Math.random() - 0.5) * 0.12, -0.35 + Math.random() * 0.1, -1.45);
+        }
+      }
+    } else {
+      s.p.group.position.set(s.use.x, -0.34, s.use.sitZ);
+      s.p.group.rotation.y = s.use.yaw;
+      animateLimbs(s.p, dt, 'sit');
+      const down = t > 0.6 && t < s.useDur - 0.8;
+      setPantsDown(s.p, down);
+      if (t > 1.0 && t < s.useDur - 0.85) {
+        s.streamAcc += dt;
+        while (s.streamAcc > 0.06) {
+          s.streamAcc -= 0.06;
+          spawnStream(22.12, 0.66, s.use.sitZ + (Math.random() - 0.5) * 0.06,
+            -0.2 + (Math.random() - 0.5) * 0.05, -1.3, (Math.random() - 0.5) * 0.08);
+        }
+      }
+    }
+    if (s.useT >= s.useDur) {
+      setPantsDown(s.p, false);
+      if (s.kind === 'toilet') {
+        s.x = s.use.standX; s.z = s.use.standZ;
+        s.p.group.position.set(s.x, 0, s.z);
+      }
+      s.state = 'walk'; s.dir = -1;
+      s.idx = s.path.length - 2;
+      s.yaw = Math.PI / 2;
+    }
+  }
+}
+
+/* =====================================================================
+   水珠粒子
+===================================================================== */
+const streamMat = new THREE.MeshBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: 0.9 });
+const streamGeo = new THREE.SphereGeometry(0.021, 5, 5);
+const streamPool = [];
+for (let i = 0; i < 60; i++) {
+  const mesh = new THREE.Mesh(streamGeo, streamMat);
+  mesh.visible = false;
+  scene.add(mesh);
+  streamPool.push({ mesh, life: 0, vx: 0, vy: 0, vz: 0 });
+}
+function spawnStream(x, y, z, vx, vy, vz) {
+  for (const s of streamPool) {
+    if (s.life <= 0) {
+      s.life = 0.55; s.vx = vx; s.vy = vy; s.vz = vz;
+      s.mesh.position.set(x, y, z); s.mesh.visible = true; s.mesh.material = streamMat;
+      return;
+    }
+  }
+}
+function updateStreams(dt) {
+  for (const s of streamPool) {
+    if (s.life <= 0) continue;
+    s.life -= dt;
+    s.vy -= 5.2 * dt;
+    s.mesh.position.x += s.vx * dt;
+    s.mesh.position.y += s.vy * dt;
+    s.mesh.position.z += s.vz * dt;
+    if (s.life <= 0 || s.mesh.position.y < 0.15) {
+      s.life = 0; s.mesh.visible = false;
+    }
+  }
+}
+
+/* =====================================================================
+   玩家操作 / 上厕所
+===================================================================== */
+const keys = {};
+let joyX = 0, joyY = 0;
+let jumpQueued = false;
+let ascendHeld = false, descendHeld = false;
+let useStreamAcc = 0;
+
+const useOverlay = document.getElementById('useOverlay');
+const useText = document.getElementById('useText');
+const useBar = document.getElementById('useBar');
+const btnAction = document.getElementById('btnAction');
+const btnJump = document.getElementById('btnJump');
+const btnDown = document.getElementById('btnDown');
+const btnMode = document.getElementById('btnMode');
+const toastEl = document.getElementById('toast');
+let toastTimer = null;
+function toast(msg) {
+  toastEl.textContent = msg; toastEl.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('on'), 2200);
+}
+
+function isFreeNear(point, r) {
+  return Math.hypot(player.x - point.x, player.z - point.z) < r;
+}
+function nearestInteract() {
+  let best = null, bestD = 2.0;
+  for (const p of interactPoints) {
+    const d = Math.hypot(player.x - p.x, player.z - p.z);
+    if (d < bestD) { bestD = d; best = p; }
+  }
+  return best;
+}
+function startToiletUse(point) {
+  if (player.freeCamera) { toast('先回到步行模式再上厕所'); return; }
+  if (player.usingToilet) return;
+  player.usingToilet = {
+    point, t: 0, dur: point.kind === 'urinal' ? 5.6 : 6.8,
+    ret: { yaw: player.yaw, pitch: player.pitch }
+  };
+  useStreamAcc = 0;
+  useOverlay.classList.add('show');
+  useText.textContent = '准备中…';
+  useBar.style.width = '0%';
+  btnAction.classList.remove('show');
+}
+function updateToiletUse(dt) {
+  const u = player.usingToilet;
+  if (!u) return;
+  u.t += dt;
+  const prog = Math.min(1, u.t / u.dur);
+  useBar.style.width = Math.round(prog * 100) + '%';
+  if (u.t < 0.7) useText.textContent = '准备中…';
+  else if (u.t < u.dur - 0.8) useText.textContent = '正在上厕所…';
+  else useText.textContent = '冲水中…';
+  const point = u.point;
+  if (point.kind === 'urinal') {
+    if (u.t > 0.8 && u.t < u.dur - 0.7) {
+      useStreamAcc += dt;
+      while (useStreamAcc > 0.055) {
+        useStreamAcc -= 0.055;
+        spawnStream(point.x + (Math.random() - 0.5) * 0.06, 0.86, point.z - 0.12,
+          (Math.random() - 0.5) * 0.12, -0.35 + Math.random() * 0.1, -1.45);
+      }
+    }
+  } else {
+    if (u.t > 0.9 && u.t < u.dur - 0.85) {
+      useStreamAcc += dt;
+      while (useStreamAcc > 0.06) {
+        useStreamAcc -= 0.06;
+        spawnStream(22.12, 0.66, point.sitZ + (Math.random() - 0.5) * 0.06,
+          -0.2 + (Math.random() - 0.5) * 0.05, -1.3, (Math.random() - 0.5) * 0.08);
+      }
+    }
+  }
+  if (u.t >= u.dur) {
+    player.yaw = u.ret.yaw; player.pitch = u.ret.pitch;
+    player.usingToilet = null;
+    useOverlay.classList.remove('show');
+    toast('上完厕所了');
+  }
+}
+
+/* =====================================================================
+   输入
+===================================================================== */
+window.addEventListener('keydown', (e) => {
+  if (['INPUT', 'TEXTAREA'].includes(document.activeElement && document.activeElement.tagName)) return;
+  const k = e.key.toLowerCase();
+  keys[k] = true;
+  if (k === ' ' || e.code === 'Space') {
+    e.preventDefault();
+    if (player.freeCamera) ascendHeld = true; else jumpQueued = true;
+  }
+  if (k === 'e') { const p = nearestInteract(); if (p && !player.usingToilet && !player.freeCamera) startToiletUse(p); }
+  if (k === 'f') toggleFreeCamera();
+  if (k === 'shift') keys.shift = true;
+});
+window.addEventListener('keyup', (e) => {
+  const k = e.key.toLowerCase();
+  keys[k] = false;
+  if (k === ' ' || e.code === 'Space') { ascendHeld = false; }
+  if (k === 'shift') keys.shift = false;
+});
+
+// 摇杆
+const joyBase = document.getElementById('joyBase');
+const joyKnob = document.getElementById('joyKnob');
+let joyPointer = null;
+function updateJoy(e) {
+  const rect = joyBase.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+  let dx = e.clientX - cx, dy = e.clientY - cy;
+  const max = rect.width * 0.33;
+  const len = Math.hypot(dx, dy);
+  if (len > max) { dx = dx / len * max; dy = dy / len * max; }
+  joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  joyX = dx / max;
+  joyY = -dy / max;
+}
+joyBase.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  joyPointer = e.pointerId;
+  try { joyBase.setPointerCapture(e.pointerId); } catch (err) {}
+  updateJoy(e);
+});
+joyBase.addEventListener('pointermove', (e) => {
+  if (joyPointer !== e.pointerId) return;
+  e.preventDefault();
+  updateJoy(e);
+});
+function endJoy(e) {
+  if (joyPointer !== e.pointerId) return;
+  joyPointer = null;
+  joyX = 0; joyY = 0;
+  joyKnob.style.transform = 'translate(-50%,-50%)';
+}
+joyBase.addEventListener('pointerup', endJoy);
+joyBase.addEventListener('pointercancel', endJoy);
+joyBase.addEventListener('lostpointercapture', endJoy);
+
+// 视角拖动
+let lookPointer = null, lookLastX = 0, lookLastY = 0;
+const canvasEl = renderer.domElement;
+canvasEl.addEventListener('pointerdown', (e) => {
+  if (lookPointer !== null) return;
+  lookPointer = e.pointerId;
+  lookLastX = e.clientX; lookLastY = e.clientY;
+  try { canvasEl.setPointerCapture(e.pointerId); } catch (err) {}
+});
+canvasEl.addEventListener('pointermove', (e) => {
+  if (lookPointer !== e.pointerId) return;
+  const dx = e.clientX - lookLastX, dy = e.clientY - lookLastY;
+  lookLastX = e.clientX; lookLastY = e.clientY;
+  if (player.usingToilet && !player.freeCamera) return;
+  player.yaw -= dx * 0.0048;
+  player.pitch -= dy * 0.0044;
+  player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch));
+});
+function endLook(e) {
+  if (lookPointer !== e.pointerId) return;
+  lookPointer = null;
+}
+canvasEl.addEventListener('pointerup', endLook);
+canvasEl.addEventListener('pointercancel', endLook);
+canvasEl.addEventListener('lostpointercapture', endLook);
+canvasEl.addEventListener('contextmenu', e => e.preventDefault());
+
+// 跳跃 / 升降
+btnJump.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  if (player.freeCamera) ascendHeld = true; else jumpQueued = true;
+});
+btnJump.addEventListener('pointerup', () => { ascendHeld = false; });
+btnJump.addEventListener('pointercancel', () => { ascendHeld = false; });
+btnJump.addEventListener('pointerleave', () => { ascendHeld = false; });
+btnDown.addEventListener('pointerdown', (e) => { e.preventDefault(); descendHeld = true; });
+btnDown.addEventListener('pointerup', () => { descendHeld = false; });
+btnDown.addEventListener('pointercancel', () => { descendHeld = false; });
+btnDown.addEventListener('pointerleave', () => { descendHeld = false; });
+
+btnAction.addEventListener('click', (e) => {
+  e.preventDefault();
+  const p = nearestInteract();
+  if (p) startToiletUse(p);
+});
+
+function toggleFreeCamera() {
+  if (player.freeCamera) {
+    player.freeCamera = false;
+    document.body.classList.remove('free-mode');
+    btnMode.textContent = '自由视角';
+    btnMode.classList.remove('active');
+    btnJump.textContent = '跳';
+    btnAction.classList.toggle('show', !player.usingToilet && !!nearestInteract());
+  } else {
+    player.freeCamera = true;
+    if (player.usingToilet) {
+      const u = player.usingToilet;
+      if (u.point.kind === 'toilet') {
+        const z = u.point.sitZ;
+        freeCam.set(18.3, 2.15, z + 0.65);
+        const dx = 22.2 - freeCam.x, dy = 0.78 - freeCam.y, dz = z - freeCam.z;
+        player.yaw = Math.atan2(-dx, -dz);
+        player.pitch = Math.atan2(dy, Math.hypot(dx, dz));
+      } else {
+        const p = u.point;
+        freeCam.set(p.x - 2.6, 2.05, p.z + 2.4);
+        const dx = p.x - freeCam.x, dy = 0.92 - freeCam.y, dz = p.z - freeCam.z;
+        player.yaw = Math.atan2(-dx, -dz);
+        player.pitch = Math.atan2(dy, Math.hypot(dx, dz));
+      }
+    } else {
+      freeCam.copy(camera.position);
+    }
+    document.body.classList.add('free-mode');
+    btnMode.textContent = '回到步行';
+    btnMode.classList.add('active');
+    btnJump.textContent = '↑';
+    btnAction.classList.remove('show');
+  }
+}
+btnMode.addEventListener('click', (e) => { e.preventDefault(); toggleFreeCamera(); });
+
+/* =====================================================================
+   相机 / 玩家更新
+===================================================================== */
+let camYaw = player.yaw, camPitch = player.pitch;
+function updatePlayer(dt) {
+  const canMove = !player.usingToilet;
+  let fwd = 0, strafe = 0;
+  if (keys['w'] || keys['arrowup']) fwd += 1;
+  if (keys['s'] || keys['arrowdown']) fwd -= 1;
+  if (keys['d'] || keys['arrowright']) strafe += 1;
+  if (keys['a'] || keys['arrowleft']) strafe -= 1;
+  const mag = Math.hypot(joyX, joyY);
+  if (mag > 0.08) {
+    fwd += joyY;
+    strafe += joyX;
+  }
+  const fm = Math.hypot(fwd, strafe);
+  if (fm > 1) { fwd /= fm; strafe /= fm; }
+
+  if (player.freeCamera) {
+    const cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
+    const cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
+    const fx = -sy * cp, fy = sp, fz = -cy * cp;
+    const rx = cy, rz = -sy;
+    const spd = 8.5;
+    freeCam.x += (fx * fwd + rx * strafe) * spd * dt;
+    freeCam.y += (fy * fwd) * spd * dt;
+    freeCam.z += (fz * fwd + rz * strafe) * spd * dt;
+    if (ascendHeld) freeCam.y += 5.2 * dt;
+    if (descendHeld) freeCam.y -= 5.2 * dt;
+    freeCam.x = Math.max(-26, Math.min(26, freeCam.x));
+    freeCam.y = Math.max(-1.2, Math.min(18, freeCam.y));
+    freeCam.z = Math.max(-30, Math.min(14, freeCam.z));
+  } else {
+    if (canMove && fm > 0.001) {
+      const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+      const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+      const dir = forward.multiplyScalar(fwd).add(right.multiplyScalar(strafe));
+      const speed = (keys.shift ? 5.8 : 3.6) * Math.min(1, Math.hypot(fwd, strafe));
+      const step = speed * dt;
+      // 分轴移动做碰撞
+      const nx = player.x + dir.x * step;
+      if (!collidesAt(nx, player.z, player.radius)) player.x = nx;
+      const nz = player.z + dir.z * step;
+      if (!collidesAt(player.x, nz, player.radius)) player.z = nz;
+    }
+    if (jumpQueued && canMove && player.onGround) {
+      player.vy = 4.7; player.onGround = false;
+    }
+    jumpQueued = false;
+    if (!player.onGround) {
+      player.vy -= 12.5 * dt;
+      player.y += player.vy * dt;
+      if (player.y <= 0) { player.y = 0; player.vy = 0; player.onGround = true; }
+    }
+  }
+}
+
+function updatePlayerCharacter(dt, moving) {
+  const p = playerPerson;
+  p.group.visible = player.freeCamera;
+  if (!p.group.visible) return;
+  if (player.usingToilet) {
+    const u = player.usingToilet;
+    if (u.point.kind === 'urinal') {
+      p.group.position.set(u.point.x, 0, u.point.z);
+      p.group.rotation.y = u.point.yaw;
+      animateLimbs(p, dt, 'urinal');
+      setPantsDown(p, u.t > 0.5 && u.t < u.dur - 0.7);
+    } else {
+      p.group.position.set(u.point.sitX, -0.34, u.point.sitZ);
+      p.group.rotation.y = u.point.sitYaw;
+      animateLimbs(p, dt, 'sit');
+      setPantsDown(p, u.t > 0.6 && u.t < u.dur - 0.8);
+    }
+  } else {
+    p.group.position.set(player.x, player.y, player.z);
+    p.group.rotation.y = player.yaw;
+    animateLimbs(p, dt, moving ? 'walk' : (player.onGround ? 'idle' : 'urinal'));
+    if (moving && player.onGround) p.group.position.y = player.y + Math.abs(Math.sin(p.phase)) * 0.028;
+    setPantsDown(p, false);
+  }
+}
+
+function updateCamera(dt) {
+  if (player.freeCamera) {
+    camera.position.copy(freeCam);
+    camYaw = player.yaw;
+    camPitch = player.pitch;
+  } else if (player.usingToilet && player.usingToilet.point.kind === 'toilet') {
+    const pt = player.usingToilet.point;
+    const target = new THREE.Vector3(22.35, 1.12, pt.sitZ);
+    camera.position.lerp(target, 1 - Math.exp(-dt * 9));
+    const ty = Math.PI / 2;
+    let dy = ty - camYaw;
+    while (dy > Math.PI) dy -= Math.PI * 2;
+    while (dy < -Math.PI) dy += Math.PI * 2;
+    camYaw += dy * (1 - Math.exp(-dt * 9));
+    camPitch += (-0.17 - camPitch) * (1 - Math.exp(-dt * 9));
+  } else {
+    const target = new THREE.Vector3(player.x, player.y + eyeHeight, player.z);
+    const rate = player.usingToilet ? 1 - Math.exp(-dt * 9) : 1;
+    camera.position.lerp(target, rate);
+    camYaw = player.yaw;
+    camPitch = player.pitch;
+  }
+  camera.rotation.set(camPitch, camYaw, 0);
+}
+
+/* =====================================================================
+   动态门 / 列车 / 水流
+===================================================================== */
+const npcProximityPoints = () => {
+  const pts = [{ x: player.x, z: player.z }];
+  for (const s of scripted) pts.push({ x: s.p.group.position.x, z: s.p.group.position.z });
+  return pts;
+};
+function updateDoors(dt) {
+  const pts = npcProximityPoints();
+  for (const door of stallDoors) {
+    let near = false;
+    for (const p of pts) {
+      if (Math.hypot(p.x - door.x, p.z - door.z) < 2.35) { near = true; break; }
+    }
+    const target = near ? 1.35 : 0.08;
+    door.angle += (target - door.angle) * Math.min(1, dt * 7);
+    door.pivot.rotation.y = door.angle;
+  }
+}
+
+function updateTrain(dt) {
+  if (trainState.mode === 'wait') {
+    trainState.timer -= dt;
+    train.position.x = trainState.x;
+    trainState.doorOpen += (0 - trainState.doorOpen) * Math.min(1, dt * 5);
+    if (trainState.timer <= 0) { trainState.mode = 'arrive'; }
+  } else if (trainState.mode === 'arrive') {
+    trainState.x += trainState.speed * dt;
+    if (trainState.x >= 0) {
+      trainState.x = 0;
+      trainState.mode = 'stop';
+      trainState.timer = 7.5;
+      toast('列车到站');
+    }
+    train.position.x = trainState.x;
+  } else if (trainState.mode === 'stop') {
+    trainState.timer -= dt;
+    trainState.doorOpen += (1 - trainState.doorOpen) * Math.min(1, dt * 4);
+    if (trainState.timer <= 0) {
+      trainState.mode = 'leave';
+      trainState.doorOpen = 0;
+    }
+  } else if (trainState.mode === 'leave') {
+    trainState.doorOpen += (0 - trainState.doorOpen) * Math.min(1, dt * 8);
+    trainState.x += trainState.speed * 1.15 * dt;
+    if (trainState.x > 62) {
+      trainState.x = -62;
+      trainState.mode = 'wait';
+      trainState.timer = 8.5;
+    }
+    train.position.x = trainState.x;
+  }
+  for (const d of trainDoors) {
+    d.group.position.x = d.baseX + d.dir * trainState.doorOpen * 0.48;
+  }
+}
+
+let sinkPhase = 0;
+function updateAmbient(dt, t) {
+  // 洗手池水流细微变化
+  sinkPhase += dt;
+  for (let i = 0; i < sinkStreams.length; i++) {
+    const s = sinkStreams[i];
+    s.scale.y = 0.86 + Math.sin(sinkPhase * 8 + i) * 0.12;
+    s.material.opacity = 0.48 + Math.sin(sinkPhase * 6 + i * 1.7) * 0.12;
+  }
+  // 站台列车停靠时的提示灯
+  // 顶部对话气泡 12 秒后收起
+}
+
+/* =====================================================================
+   主循环
+===================================================================== */
+const clock = new THREE.Clock();
+let elapsed = 0;
+let speechHidden = false;
+const speechEl = document.getElementById('speech');
+const helpEl = document.getElementById('help');
+const HELP_HIDE_T = 10;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  elapsed += dt;
+
+  // 对话气泡 / 帮助淡出
+  if (!speechHidden && elapsed > 12) { speechEl.classList.add('hide'); speechHidden = true; }
+  if (elapsed > HELP_HIDE_T) helpEl.classList.add('hide');
+
+  // 移动输入
+  const beforeX = player.x, beforeZ = player.z;
+  updatePlayer(dt);
+  const moving = !player.freeCamera && Math.hypot(player.x - beforeX, player.z - beforeZ) > 0.0005;
+
+  // 上厕所
+  if (player.usingToilet) updateToiletUse(dt);
+  if (!player.freeCamera) {
+    const near = (!player.usingToilet && nearestInteract()) ? true : false;
+    btnAction.classList.toggle('show', near);
+  }
+
+  // 角色/NPC/环境
+  updatePlayerCharacter(dt, moving);
+  updateCrowd(dt);
+  updateScripted(dt);
+  updateDoors(dt);
+  updateTrain(dt);
+  updateStreams(dt);
+  updateAmbient(dt, elapsed);
+  updateCamera(dt);
+
+  renderer.render(scene, camera);
+}
+
+// 窗口尺寸
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// 开场
+renderer.render(scene, camera);
+document.getElementById('loading').classList.add('hide');
+window.__subway = { scene, camera, renderer, player, colliders, crowd, scripted, interactPoints, startToiletUse, nearestInteract, toggleFreeCamera, setPlayerPos(x, z, yaw) { player.x = x; player.z = z; if (yaw != null) player.yaw = yaw; } };
+animate();
+</script>
+</body>
+</html>
