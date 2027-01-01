@@ -180,49 +180,15 @@ function addSign(x, y, z, w, h, ry, title, sub, color) {
   m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); return m;
 }
 
-/* ---------- 房间 ---------- */
-const floorTex = makeTileTex('#cfd9db', '#91a2a7', '#dae4e5');
-addFloor(0, 0, 22, 18, floorTex, 11, 9, 0, 0.34);
-// 天花板
-const ceil = new THREE.Mesh(new THREE.PlaneGeometry(22, 18), new THREE.MeshStandardMaterial({ color: 0xdfe3e0, roughness: 0.95, side: THREE.DoubleSide }));
-ceil.rotation.x = Math.PI / 2; ceil.position.set(0, CEIL, 0); scene.add(ceil);
-
-// 四面墙
-addBox(0.4, CEIL, 18, 0xd9e0e1, -11, CEIL / 2, 0, 0.9); addCollider(-11.2, -10.8, -9, 9);
-addBox(0.4, CEIL, 18, 0xd9e0e1, 11, CEIL / 2, 0, 0.9); addCollider(10.8, 11.2, -9, 9);
-addBox(22, CEIL, 0.4, 0xd9e0e1, 0, CEIL / 2, -9, 0.9); addCollider(-11, 11, -9.2, -8.8);
-addBox(22, CEIL, 0.4, 0xd9e0e1, 0, CEIL / 2, 9, 0.9); addCollider(-11, 11, 8.8, 9.2);
-addWallTilePlane(0, -8.79, 21.6, 2.5, 0, '#e6ecec', '#b8c8cb', '#eef4f4');
-addWallTilePlane(0, 8.79, 21.6, 2.5, Math.PI, '#e6ecec', '#b8c8cb', '#eef4f4');
-addWallTilePlane(-10.79, 0, 17.6, 2.5, Math.PI / 2, '#e6ecec', '#b8c8cb', '#eef4f4');
-addWallTilePlane(10.79, 0, 17.6, 2.5, -Math.PI / 2, '#e6ecec', '#b8c8cb', '#eef4f4');
-// 墙裙腰线
-addBox(21.6, 0.06, 0.02, 0x6a93a6, 0, 2.56, -8.77, 0.35, 0.3);
-addBox(21.6, 0.06, 0.02, 0x6a93a6, 0, 2.56, 8.77, 0.35, 0.3);
-addBox(0.02, 0.06, 17.6, 0x6a93a6, -10.77, 2.56, 0, 0.35, 0.3);
-addBox(0.02, 0.06, 17.6, 0x6a93a6, 10.77, 2.56, 0, 0.35, 0.3);
-
-// 灯光
+/* ---------- 只保留地面和必要灯光 ---------- */
+const floorTex = makeTileTex('#cfd9db', '#8c9ba0', '#dae4e5');
+addFloor(0, 0, 40, 40, floorTex, 20, 20, 0, 0.36);
 scene.add(new THREE.HemisphereLight(0xfff7ec, 0x5b6470, 1.4));
 scene.add(new THREE.AmbientLight(0xffffff, 0.45));
 const dir = new THREE.DirectionalLight(0xfff8ee, 0.8); dir.position.set(3, 10, 6); scene.add(dir);
 for (const [lx, lz, inten] of [[-7, -5, 30], [7, -5, 30], [0, 0, 34], [-7, 5, 30], [7, 5, 30]]) {
-  const pl = new THREE.PointLight(0xfff1dc, inten, 15, 1.6); pl.position.set(lx, 3.5, lz); scene.add(pl);
+  const pl = new THREE.PointLight(0xfff1dc, inten, 16, 1.6); pl.position.set(lx, 3.5, lz); scene.add(pl);
 }
-const lampMat = basic(0xfff7e8);
-for (const z of [-6, -2, 2, 6]) for (const x of [-7, 0, 7]) {
-  const lamp = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.055, 0.32), lampMat);
-  lamp.position.set(x, CEIL - 0.05, z); scene.add(lamp);
-}
-// 老式天花板管
-for (const z of [-4, 0, 4]) {
-  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 21, 8), std(0x8c969c, 0.4, 0.55));
-  pipe.rotation.z = Math.PI / 2; pipe.position.set(0, 3.78, z); scene.add(pipe);
-}
-
-// 墙上标志
-addSign(0, 3.25, -8.74, 5.4, 0.88, 0, '女厕 WOMEN', '老式公共厕所 · 没有隔间门', '#ffb3d9');
-addSign(0, 3.35, -8.2, 4.0, 0.65, 0, '排队上厕所', '请依次进入蹲位', '#ffd83c');
 
 /* ---------- 蹲便器：15 个，开放式 ---------- */
 const panXs = [-8, -4, 0, 4, 8];
@@ -256,27 +222,6 @@ function addSquatPan(x, z) {
   pans.push({ x, z, index: pans.length });
 }
 for (const z of panZs) for (const x of panXs) addSquatPan(x, z);
-
-// 旧式洗手池
-const sinkXs = [-6, -2, 2, 6];
-addBox(10.5, 0.82, 0.55, 0xd8dde0, 0, 0.41, 8.30, 0.45, 0.1);
-addCollider(-5.35, 5.35, 8.0, 8.6);
-for (const sx of sinkXs) {
-  const basin = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.19, 0.12, 16), std(0xf7f9fa, 0.35));
-  basin.position.set(sx, 0.86, 8.30); scene.add(basin);
-  addBox(0.06, 0.22, 0.06, 0x9fabb3, sx, 1.0, 8.48, 0.4, 0.5);
-  const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.22, 8), std(0xaee9ff, 0.3, 0.4));
-  spout.position.set(sx, 0.82, 8.22); scene.add(spout);
-}
-const mirror = addBox(9.6, 1.25, 0.04, 0xb9d6e4, 0, 1.95, 8.77, 0.12, 0.75);
-// 垃圾桶 / 拖把桶
-for (const [bx, bz] of [[-9.6, 7.6], [9.6, 7.6], [-9.8, -8.2], [9.8, -8.2]]) {
-  const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.78, 14), std(0x5f6a72, 0.55, 0.35));
-  bin.position.set(bx, 0.39, bz); scene.add(bin);
-  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.07, 14), std(0x303840, 0.45, 0.5));
-  lid.position.set(bx, 0.795, bz); scene.add(lid);
-  addCollider(bx - 0.28, bx + 0.28, bz - 0.28, bz + 0.28);
-}
 
 function createPerson(opts = {}) {
   const g = new THREE.Group();
@@ -396,14 +341,12 @@ function createPerson(opts = {}) {
     bx(g, 0.13, 0.025, 0.02, trim, 0, 1.405, -0.145);
   }
 
-  // 加大的纯粉色遮挡：正面一整块 + 后面一条
+  // 唯一一块粉色遮挡：放在女生头部正前方，其他粉色码全部删除
   const censor = new THREE.Group();
   const pinkMat = new THREE.MeshBasicMaterial({ color: 0xff7fbe });
-  const frontCensor = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.22, 0.035), pinkMat);
-  frontCensor.position.set(0, 0.86, -0.16);
-  const backCensor = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.18, 0.035), pinkMat);
-  backCensor.position.set(0, 0.85, 0.145);
-  censor.add(frontCensor, backCensor);
+  const headCensor = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.44, 0.028), pinkMat);
+  headCensor.position.set(0, 1.78, -0.62);
+  censor.add(headCensor);
   censor.visible = false;
   g.add(censor);
 
