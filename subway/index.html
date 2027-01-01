@@ -117,27 +117,6 @@
     border-color:rgba(255,255,255,.65);
   }
   .ctl.action.show{display:block}
-  .free-pad{
-    display:none;position:absolute;right:18px;bottom:calc(env(safe-area-inset-bottom) + 24px);
-    width:174px;height:174px;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
-    gap:8px;pointer-events:none;
-  }
-  body.free-mode .free-pad{display:grid}
-  body.free-mode .right-controls,
-  body.free-mode .joystick{display:none}
-  .pad-btn{
-    pointer-events:auto;border:1px solid rgba(255,255,255,.34);border-radius:15px;
-    background:linear-gradient(145deg,rgba(255,255,255,.24),rgba(255,255,255,.08));
-    color:#fff;font:800 14px/1 inherit;letter-spacing:1px;
-    box-shadow:0 8px 20px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.45);
-    backdrop-filter:blur(12px) saturate(1.4);-webkit-backdrop-filter:blur(12px) saturate(1.4);
-    touch-action:none;
-  }
-  .pad-btn:active,.pad-btn.down{background:linear-gradient(145deg,rgba(125,225,255,.85),rgba(130,155,255,.9));color:#061426}
-  .pad-btn[data-dir="forward"]{grid-area:1/2}
-  .pad-btn[data-dir="left"]{grid-area:2/1}
-  .pad-btn[data-dir="back"]{grid-area:3/2}
-  .pad-btn[data-dir="right"]{grid-area:2/3}
 
   .use-overlay{
     position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 158px);transform:translateX(-50%);
@@ -192,7 +171,7 @@
   <div class="top-actions">
     <button class="btn-ui" id="btnMode" type="button">自由视角</button>
   </div>
-  <div class="mode-tip">方向按键：前 / 后 / 左 / 右<br>拖动看方向 · 可穿墙</div>
+  <div class="mode-tip">拖动看方向 · 摇杆朝视线飞行<br>可穿墙 · ↑ 升 ↓ 降</div>
   <div class="hint" id="help">拖动屏幕看四周 · 左下摇杆移动 · 靠近厕所可互动</div>
   <div class="crosshair" aria-hidden="true"></div>
 
@@ -202,12 +181,6 @@
     <button class="ctl action" id="btnAction" type="button">上厕所</button>
     <button class="ctl down" id="btnDown" type="button">↓</button>
     <button class="ctl jump" id="btnJump" type="button">跳</button>
-  </div>
-  <div class="free-pad" id="freePad" aria-label="自由视角方向按键">
-    <button class="pad-btn" data-dir="forward" type="button">前</button>
-    <button class="pad-btn" data-dir="left" type="button">左</button>
-    <button class="pad-btn" data-dir="right" type="button">右</button>
-    <button class="pad-btn" data-dir="back" type="button">后</button>
   </div>
 
   <div class="use-overlay" id="useOverlay">
@@ -879,7 +852,6 @@ function createPerson(opts = {}) {
   const lipMat = std(0x9c5b55, 0.8);
   const shoeMat = std(opts.shoeColor || 0x14151a, 0.72);
   const female = !!opts.female;
-  const underwearMat = std(0x1d2330, 0.86);
 
   function bx(parent, w, h, d, mat, x, y, z) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
@@ -983,14 +955,14 @@ function createPerson(opts = {}) {
     bx(g, 0.13, 0.025, 0.02, trim, 0, 1.405, -0.145);
   }
 
-  // 纯粉色遮挡：正面加高，后面再加一条
+  // 正面一条纯粉色遮挡；后面不遮挡
   const censor = new THREE.Group();
-  const pinkMat = new THREE.MeshBasicMaterial({ color: 0xff7fbe });
-  const frontCensor = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.145, 0.035), pinkMat);
-  frontCensor.position.set(0, 0.858, -0.158);
-  const backCensor = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.13, 0.035), pinkMat);
-  backCensor.position.set(0, 0.842, 0.145);
-  censor.add(frontCensor, backCensor);
+  const frontCensor = new THREE.Mesh(
+    new THREE.BoxGeometry(0.29, 0.115, 0.035),
+    new THREE.MeshBasicMaterial({ color: 0xff7fbe })
+  );
+  frontCensor.position.set(0, 0.862, -0.158);
+  censor.add(frontCensor);
   censor.visible = false;
   g.add(censor);
 
@@ -1033,7 +1005,7 @@ function createPerson(opts = {}) {
     legL: legL.hip, legR: legR.hip, kneeL: legL.knee, kneeR: legR.knee,
     pantsL: legL.bunched, pantsR: legR.bunched,
     legMats: [legL.thigh, legL.shin, legR.thigh, legR.shin],
-    skinMat, pantsMat, underwearMat, censor,
+    skinMat, pantsMat, censor,
     phase: Math.random() * 6, mode: 'idle', pantsDown: false
   };
 }
@@ -1041,8 +1013,7 @@ function setPantsLevel(p, level) {
   level = Math.max(0, Math.min(1, level));
   const down = level > 0.02;
   if (down !== p.pantsDown) {
-    for (const m of p.legMats) m.material = down ? p.skinMat : p.pantsMat;
-    for (const m of [p.hips, p.buttL, p.buttR]) m.material = down ? p.underwearMat : p.pantsMat;
+    for (const m of [...p.legMats, p.hips, p.buttL, p.buttR]) m.material = down ? p.skinMat : p.pantsMat;
   }
   p.pantsDown = down;
   p.pantsL.visible = down;
@@ -1322,148 +1293,27 @@ makeScripted({
   path: [[10, 1.5], [12.7, 1.5], [14.8, 1.5], [17.0, 1.5], [18.0, -0.6], [18.8, -1.4], [20.35, -1.4], [21.1, -1.4]],
   use: { type: 'squat', x: 21.55, z: -1.4, standX: 20.35, standZ: -1.4, yaw: Math.PI / 2 }
 });
+makeScripted({
+  name: '女厕蹲厕', kind: 'squat', useDur: 20,
+  person: { shirt: 0x878d94, pants: 0x796a54, skin: 0xeac7b2, hair: 0x181514, longHair: true, hoodie: true, female: true, shoeColor: 0xe6e6e2 },
+  path: [[9.6, 8.0], [12.7, 8.0], [14.9, 8.0], [16.8, 8.0], [18.4, 6.9], [18.9, 6.45], [20.35, 6.45], [21.1, 6.45]],
+  use: { type: 'squat', x: 21.55, z: 6.45, standX: 20.35, standZ: 6.45, yaw: Math.PI / 2 }
+});
+// 更多上厕所的剧情人物，提高上厕所出现频率
+const scriptedFemale2 = makeScripted({
+  name: '女厕蹲厕2', kind: 'squat', useDur: 20,
+  person: { shirt: 0xc84a4a, pants: 0x252a33, skin: 0xf2cdb4, hair: 0x20171a, longHair: true, ponytail: true, female: true, sport: true, headband: 0xffffff, shoeColor: 0xf2f2ee },
+  path: [[8.8, 7.9], [12.7, 8.0], [14.9, 8.0], [16.8, 8.0], [18.3, 9.2], [18.9, 10.0], [20.35, 10.0], [21.1, 10.0]],
+  use: { type: 'squat', x: 21.55, z: 10.0, standX: 20.35, standZ: 10.0, yaw: Math.PI / 2 }
+});
 const scriptedMale2 = makeScripted({
   name: '男厕蹲厕2', kind: 'squat', useDur: 20,
   person: { shirt: 0x3b4a6b, pants: 0x2a2d35, skin: 0xd9a77f, hair: 0x1a1616, hoodie: true, shoeColor: 0x2c2c30 },
   path: [[8.8, 1.5], [12.7, 1.5], [14.8, 1.5], [17.0, 1.8], [18.1, 2.0], [18.9, 2.0], [20.35, 2.0], [21.1, 2.0]],
   use: { type: 'squat', x: 21.55, z: 2.0, standX: 20.35, standZ: 2.0, yaw: Math.PI / 2 }
 });
-scriptedMale2.state = 'wait'; scriptedMale2.waitT = 9;
-
-/* =====================================================================
-   10 个体操服女生：一直在女厕门口排队上厕所
-===================================================================== */
-const queueGirls = [];
-let queueOrderCounter = 0;
-const leotardColors = [0xffb6d9, 0xa8d8ff, 0xc7b3ff, 0xffd59e, 0x9fe3c2, 0xffa9a9, 0xbfc7ff, 0xf5c6ff, 0xaee9e1, 0xffd0b8];
-const leotardSkins = [0xf4d4ba, 0xf0c7a4, 0xeac7b2, 0xd9a77f, 0xf6dcc8];
-const leotardHair = [0x1b1719, 0x2b1d17, 0x3a2a22, 0x141418];
-const enterPaths = {
-  0: [[13.2, 8.0], [14.8, 8.0], [16.8, 8.0], [18.4, 6.9], [18.9, 6.45], [20.35, 6.45], [21.1, 6.45]],
-  1: [[13.2, 8.0], [14.8, 8.0], [16.8, 8.0], [18.3, 9.2], [18.9, 10.0], [20.35, 10.0], [21.1, 10.0]]
-};
-const exitPaths = {
-  0: [[20.35, 6.45], [18.9, 6.45], [18.4, 8.0], [16.8, 8.0], [14.8, 8.0], [13.2, 8.0], [12.7, 8.0]],
-  1: [[20.35, 10.0], [18.9, 10.0], [18.3, 9.2], [16.8, 8.0], [14.8, 8.0], [13.2, 8.0], [12.7, 8.0]]
-};
-function queueSlot(i) { return [12.7 - i * 0.72, 8.0]; }
-for (let i = 0; i < 10; i++) {
-  const color = leotardColors[i % leotardColors.length];
-  const opts = {
-    shirt: color, pants: color,
-    skin: leotardSkins[i % leotardSkins.length],
-    hair: leotardHair[i % leotardHair.length],
-    longHair: i % 2 === 0, ponytail: i % 2 === 1, female: true, leotard: true,
-    headband: i % 3 === 0 ? 0xffffff : null,
-    shoeColor: i % 2 === 0 ? 0xf2f2ee : 0xfff0f6
-  };
-  const p = createPerson(opts);
-  const [sx, sz] = queueSlot(i);
-  p.group.position.set(sx, 0, sz);
-  p.group.rotation.y = -Math.PI / 2;
-  scene.add(p.group);
-  queueGirls.push({
-    p, x: sx, z: sz, yaw: -Math.PI / 2, state: 'queue',
-    queueOrder: queueOrderCounter++, stallIdx: 0, useZ: 0,
-    useT: 0, useDur: 20, streamAcc: 0, path: null, idx: 0,
-    spokenStart: false, spokenEnd: false
-  });
-}
-function updateQueueGirls(dt) {
-  const waiting = queueGirls.filter(g => g.state === 'queue').sort((a, b) => a.queueOrder - b.queueOrder);
-  waiting.forEach((g, i) => {
-    const [tx, tz] = queueSlot(i);
-    const dx = tx - g.x, dz = tz - g.z;
-    const d = Math.hypot(dx, dz);
-    if (d > 0.05) {
-      const step = Math.min(d, 2.0 * dt);
-      g.x += dx / d * step; g.z += dz / d * step;
-      g.p.group.position.set(g.x, 0, g.z);
-      g.p.group.rotation.y = -Math.PI / 2;
-      animateLimbs(g.p, dt, 'walk');
-      g.p.group.position.y = Math.abs(Math.sin(g.p.phase)) * 0.025;
-    } else {
-      animateLimbs(g.p, dt, 'idle');
-      g.p.group.position.set(g.x, 0, g.z);
-      g.p.group.rotation.y = -Math.PI / 2;
-      g.p.group.position.y = 0;
-    }
-  });
-  const occupied = new Set();
-  for (const g of queueGirls) {
-    if (g.state === 'enter' || g.state === 'use') occupied.add(g.stallIdx);
-  }
-  const head = waiting[0];
-  if (head) {
-    for (let si = 0; si < womenSquatZ.length; si++) {
-      if (occupied.has(si)) continue;
-      head.state = 'enter'; head.stallIdx = si; head.useZ = womenSquatZ[si];
-      head.path = enterPaths[si]; head.idx = 0; head.useT = 0;
-      head.spokenStart = false; head.spokenEnd = false;
-      break;
-    }
-  }
-  for (const g of queueGirls) {
-    if (g.state === 'queue') continue;
-    if (g.state === 'enter' || g.state === 'leave') {
-      const target = g.path[g.idx];
-      const dx = target[0] - g.x, dz = target[1] - g.z;
-      const d = Math.hypot(dx, dz);
-      if (d < 0.10) {
-        if (g.idx < g.path.length - 1) {
-          g.idx++;
-        } else if (g.state === 'enter') {
-          g.state = 'use'; g.useT = 0; g.streamAcc = 0;
-        } else {
-          g.state = 'queue'; g.queueOrder = queueOrderCounter++;
-          setPantsDown(g.p, false);
-        }
-        continue;
-      }
-      const step = Math.min(d, 1.9 * dt);
-      g.x += dx / d * step; g.z += dz / d * step;
-      const tyaw = Math.atan2(-dx, -dz);
-      let dy = tyaw - g.yaw;
-      while (dy > Math.PI) dy -= Math.PI * 2;
-      while (dy < -Math.PI) dy += Math.PI * 2;
-      g.yaw += dy * Math.min(1, dt * 8);
-      g.p.group.position.set(g.x, 0, g.z);
-      g.p.group.rotation.y = g.yaw;
-      animateLimbs(g.p, dt, 'walk');
-      g.p.group.position.y = Math.abs(Math.sin(g.p.phase)) * 0.025;
-    } else if (g.state === 'use') {
-      g.useT += dt;
-      const st = applyToiletPose(g.p, g.useT, g.useDur, 21.55, g.useZ, Math.PI / 2, dt);
-      if (!g.spokenStart && g.useT > 0.35) {
-        g.spokenStart = true;
-        speakOver('体操服女生：马上就好…', 2.6);
-      }
-      if (st.stage === 'pee') {
-        activePeeZ = g.useZ;
-        g.streamAcc += dt;
-        while (g.streamAcc > 0.045) {
-          g.streamAcc -= 0.045;
-          spawnStream(21.50, 0.36, g.useZ + (Math.random() - 0.5) * 0.04,
-            -0.03 + (Math.random() - 0.5) * 0.03, -0.9, (Math.random() - 0.5) * 0.03);
-        }
-      }
-      if (!g.spokenEnd && st.stage === 'standup') {
-        g.spokenEnd = true;
-        playFlush();
-        speakOver('体操服女生：冲水中…', 2.0);
-      }
-      if (g.useT >= g.useDur) {
-        setPantsDown(g.p, false);
-        g.x = 20.35; g.z = g.useZ;
-        g.p.group.position.set(g.x, 0, g.z);
-        g.state = 'leave';
-        g.path = exitPaths[g.stallIdx];
-        g.idx = 0;
-        g.yaw = -Math.PI / 2;
-      }
-    }
-  }
-}
+scriptedFemale2.state = 'wait'; scriptedFemale2.waitT = 7;
+scriptedMale2.state = 'wait'; scriptedMale2.waitT = 12;
 
 function updateScripted(dt) {
   for (const s of scripted) {
@@ -1878,27 +1728,6 @@ btnDown.addEventListener('pointerup', () => { descendHeld = false; });
 btnDown.addEventListener('pointercancel', () => { descendHeld = false; });
 btnDown.addEventListener('pointerleave', () => { descendHeld = false; });
 
-const freeDir = { forward: false, back: false, left: false, right: false };
-document.querySelectorAll('.pad-btn').forEach((btn) => {
-  const dir = btn.dataset.dir;
-  const setDown = (e) => {
-    e.preventDefault();
-    freeDir[dir] = true;
-    btn.classList.add('down');
-    ensureAudio();
-  };
-  const setUp = (e) => {
-    if (e) e.preventDefault();
-    freeDir[dir] = false;
-    btn.classList.remove('down');
-  };
-  btn.addEventListener('pointerdown', setDown);
-  btn.addEventListener('pointerup', setUp);
-  btn.addEventListener('pointercancel', setUp);
-  btn.addEventListener('pointerleave', setUp);
-  btn.addEventListener('contextmenu', (e) => e.preventDefault());
-});
-
 btnAction.addEventListener('click', (e) => {
   e.preventDefault();
   const p = nearestInteract();
@@ -1908,8 +1737,6 @@ btnAction.addEventListener('click', (e) => {
 function toggleFreeCamera() {
   if (player.freeCamera) {
     player.freeCamera = false;
-    freeDir.forward = freeDir.back = freeDir.left = freeDir.right = false;
-    document.querySelectorAll('.pad-btn').forEach(b => b.classList.remove('down'));
     document.body.classList.remove('free-mode');
     btnMode.textContent = '自由视角';
     btnMode.classList.remove('active');
@@ -1956,15 +1783,11 @@ function updatePlayer(dt) {
   if (fm > 1) { fwd /= fm; strafe /= fm; }
 
   if (player.freeCamera) {
-    if (freeDir.forward) fwd += 1;
-    if (freeDir.back) fwd -= 1;
-    if (freeDir.right) strafe += 1;
-    if (freeDir.left) strafe -= 1;
     const cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
     const cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
     const fx = -sy * cp, fy = sp, fz = -cy * cp;
     const rx = cy, rz = -sy;
-    const spd = 4.0;
+    const spd = 8.5;
     freeCam.x += (fx * fwd + rx * strafe) * spd * dt;
     freeCam.y += (fy * fwd) * spd * dt;
     freeCam.z += (fz * fwd + rz * strafe) * spd * dt;
@@ -2050,24 +1873,13 @@ const npcProximityPoints = () => {
   return pts;
 };
 function updateDoors(dt) {
+  const pts = npcProximityPoints();
   for (const door of stallDoors) {
-    const occupied =
-      (player.usingToilet && Math.abs(player.usingToilet.point.sitZ - door.z) < 0.2) ||
-      scripted.some(s => s.state === 'use' && Math.abs(s.use.z - door.z) < 0.2) ||
-      queueGirls.some(g => g.state === 'use' && Math.abs(g.useZ - door.z) < 0.2);
     let near = false;
-    if (!occupied) {
-      if (Math.hypot(player.x - door.x, player.z - door.z) < 2.4) near = true;
-      for (const s of scripted) {
-        if (s.state === 'walk' && Math.abs(s.use.z - door.z) < 1.6 &&
-            Math.hypot(s.x - door.x, s.z - door.z) < 2.4) { near = true; break; }
-      }
-      for (const g of queueGirls) {
-        if ((g.state === 'enter' || g.state === 'leave') && Math.abs(g.useZ - door.z) < 0.3 &&
-            Math.hypot(g.x - door.x, g.z - door.z) < 2.4) { near = true; break; }
-      }
+    for (const p of pts) {
+      if (Math.hypot(p.x - door.x, p.z - door.z) < 2.75) { near = true; break; }
     }
-    const target = near ? 1.35 : 0.03;
+    const target = near ? 1.35 : 0.08;
     door.angle += (target - door.angle) * Math.min(1, dt * 7);
     door.pivot.rotation.y = door.angle;
   }
@@ -2165,7 +1977,6 @@ function animate() {
   updatePlayerCharacter(dt, moving);
   updateCrowd(dt);
   updateScripted(dt);
-  updateQueueGirls(dt);
   updateDoors(dt);
   updateTrain(dt);
   updateStreams(dt);
@@ -2186,7 +1997,7 @@ window.addEventListener('resize', () => {
 // 开场
 renderer.render(scene, camera);
 document.getElementById('loading').classList.add('hide');
-window.__subway = { scene, camera, renderer, player, colliders, crowd, scripted, queueGirls, stallDoors, interactPoints, playerPerson, animateLimbs, setPantsDown, applyToiletPose, toiletStage, startToiletUse, nearestInteract, toggleFreeCamera, setPlayerPos(x, z, yaw) { player.x = x; player.z = z; if (yaw != null) player.yaw = yaw; } };
+window.__subway = { scene, camera, renderer, player, colliders, crowd, scripted, interactPoints, playerPerson, animateLimbs, setPantsDown, applyToiletPose, toiletStage, startToiletUse, nearestInteract, toggleFreeCamera, setPlayerPos(x, z, yaw) { player.x = x; player.z = z; if (yaw != null) player.yaw = yaw; } };
 animate();
 </script>
 </body>
