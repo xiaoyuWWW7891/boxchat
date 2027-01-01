@@ -396,14 +396,14 @@ function createPerson(opts = {}) {
     bx(g, 0.13, 0.025, 0.02, trim, 0, 1.405, -0.145);
   }
 
-  // 正面一条纯粉色遮挡；后面不遮挡
+  // 加大的纯粉色遮挡：正面一整块 + 后面一条
   const censor = new THREE.Group();
-  const frontCensor = new THREE.Mesh(
-    new THREE.BoxGeometry(0.29, 0.115, 0.035),
-    new THREE.MeshBasicMaterial({ color: 0xff7fbe })
-  );
-  frontCensor.position.set(0, 0.862, -0.158);
-  censor.add(frontCensor);
+  const pinkMat = new THREE.MeshBasicMaterial({ color: 0xff7fbe });
+  const frontCensor = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.22, 0.035), pinkMat);
+  frontCensor.position.set(0, 0.86, -0.16);
+  const backCensor = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.18, 0.035), pinkMat);
+  backCensor.position.set(0, 0.85, 0.145);
+  censor.add(frontCensor, backCensor);
   censor.visible = false;
   g.add(censor);
 
