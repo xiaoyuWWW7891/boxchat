@@ -983,14 +983,14 @@ function createPerson(opts = {}) {
     bx(g, 0.13, 0.025, 0.02, trim, 0, 1.405, -0.145);
   }
 
-  // 原来的纯粉色遮挡（只遮正面一小条）
+  // 纯粉色遮挡：正面加高，后面再加一条
   const censor = new THREE.Group();
-  const frontCensor = new THREE.Mesh(
-    new THREE.BoxGeometry(0.29, 0.115, 0.035),
-    new THREE.MeshBasicMaterial({ color: 0xff7fbe })
-  );
-  frontCensor.position.set(0, 0.862, -0.158);
-  censor.add(frontCensor);
+  const pinkMat = new THREE.MeshBasicMaterial({ color: 0xff7fbe });
+  const frontCensor = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.145, 0.035), pinkMat);
+  frontCensor.position.set(0, 0.858, -0.158);
+  const backCensor = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.13, 0.035), pinkMat);
+  backCensor.position.set(0, 0.842, 0.145);
+  censor.add(frontCensor, backCensor);
   censor.visible = false;
   g.add(censor);
 
