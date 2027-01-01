@@ -714,7 +714,7 @@ function createPerson(opts = {}) {
   }
 
   // 骨盆 / 短裤
-  bx(g, female ? 0.31 : 0.30, 0.22, 0.21, pantsMat, 0, 0.955, 0, 0);
+  const hips = bx(g, female ? 0.31 : 0.30, 0.22, 0.21, pantsMat, 0, 0.955, 0, 0);
   // 躯干（圆润人体比例）
   cap(g, female ? 0.147 : 0.158, 0.35, shirtMat, 0, 1.235, 0);
   // 肩膀与颈部
@@ -777,9 +777,13 @@ function createPerson(opts = {}) {
     bx(g, 0.026, 0.48, 0.012, std(0xfff2c8, 0.85), 0.02, 1.24, -0.148);
   }
 
-  // 粉色马赛克安全遮挡（只遮住需要遮挡的很小一块）
-  const censor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.20, 0.26), mosaicMat);
-  censor.position.set(0, 0.89, 0);
+  // 粉色马赛克安全遮挡：正面一小块 + 屁股下面一小块
+  const censor = new THREE.Group();
+  const frontCensor = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.17, 0.035), mosaicMat);
+  frontCensor.position.set(0, 0.875, -0.128);
+  const backCensor = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.16, 0.035), mosaicMat);
+  backCensor.position.set(0, 0.84, 0.128);
+  censor.add(frontCensor, backCensor);
   censor.visible = false;
   g.add(censor);
 
@@ -817,7 +821,7 @@ function createPerson(opts = {}) {
   const legL = makeLeg(-1), legR = makeLeg(1);
 
   return {
-    group: g, head, armL: armL.shoulder, armR: armR.shoulder,
+    group: g, head, hips, armL: armL.shoulder, armR: armR.shoulder,
     elbowL: armL.elbow, elbowR: armR.elbow,
     legL: legL.hip, legR: legR.hip, kneeL: legL.knee, kneeR: legR.knee,
     pantsL: legL.bunched, pantsR: legR.bunched,
@@ -831,6 +835,7 @@ function setPantsLevel(p, level) {
   const down = level > 0.02;
   if (down !== p.pantsDown) {
     for (const m of p.legMats) m.material = down ? p.skinMat : p.pantsMat;
+    p.hips.material = down ? p.skinMat : p.pantsMat;
   }
   p.pantsDown = down;
   p.pantsL.visible = down;
