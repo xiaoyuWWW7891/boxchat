@@ -214,12 +214,12 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
+renderer.toneMappingExposure = 0.97;
 host.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x12141a);
-scene.fog = new THREE.Fog(0x15171d, 30, 68);
+scene.fog = new THREE.Fog(0x1a1d24, 36, 88);
 
 const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.05, 130);
 camera.rotation.order = 'YXZ';
@@ -338,10 +338,10 @@ const texMen = makeFloorTex('#c6d2da', '#9baab5', '#d1dbe2');
 const texWomen = makeFloorTex('#d8c9d0', '#b09aa5', '#e1d4db');
 const texToilet = makeFloorTex('#e8eeee', '#bcc8cc', '#f0f4f4');
 
-addFloor(0, 0, 28, 24, texHall, 14, 12, 0, 0.5);
-addFloor(0, -16.5, 28, 9, texPlat, 14, 4.5, 0, 0.5);
-addFloor(18.5, 0.6, 9, 7.2, texMen, 5, 4, 0, 0.4);
-addFloor(18.5, 8.3, 9, 7.4, texWomen, 5, 4, 0, 0.4);
+addFloor(0, 0, 28, 24, texHall, 14, 12, 0, 0.40);
+addFloor(0, -16.5, 28, 9, texPlat, 14, 4.5, 0, 0.40);
+addFloor(18.5, 0.6, 9, 7.2, texMen, 5, 4, 0, 0.36);
+addFloor(18.5, 8.3, 9, 7.4, texWomen, 5, 4, 0, 0.36);
 addFloor(0, -24.5, 40, 7, makeFloorTex('#383a40', '#25272c', '#404248'), 14, 3, -1.2, 0.9);
 
 // 站台边黄色警示带
@@ -383,8 +383,8 @@ const sunLight = new THREE.DirectionalLight(0xfff8ee, 1.15);
 sunLight.position.set(8, 16, 10);
 scene.add(sunLight);
 for (const [lx, ly, lz, inten, dist] of [
-  [-7, 4.0, 6, 55, 22], [7, 4.0, 6, 55, 22], [0, 4.0, -2, 50, 22],
-  [0, 4.0, -15, 45, 20], [18.5, 4.0, 0.6, 40, 16], [18.5, 4.0, 8.3, 40, 16]
+  [-7, 4.0, 6, 40, 22], [7, 4.0, 6, 40, 22], [0, 4.0, -2, 36, 22],
+  [0, 4.0, -15, 32, 20], [18.5, 4.0, 0.6, 30, 16], [18.5, 4.0, 8.3, 30, 16]
 ]) {
   const pl = new THREE.PointLight(0xfff1dc, inten, dist, 1.6);
   pl.position.set(lx, ly, lz);
@@ -511,6 +511,159 @@ function addPlant(x, z) {
 addPlant(-12.2, 10.2);
 addPlant(11.5, 9.6);
 addPlant(12.6, -10.8);
+
+/* =====================================================================
+   写实风格升级：墙砖、灯箱广告、玻璃屏蔽门、更多车站设施
+===================================================================== */
+function makeWallTileTex(base, line, accent) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = base; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 4; i++) {
+    for (let j = 0; j < 4; j++) {
+      if ((i + j) % 5 === 0) { g.fillStyle = accent; g.fillRect(i * 64, j * 64, 64, 64); }
+    }
+  }
+  g.strokeStyle = line; g.lineWidth = 3;
+  for (let i = 0; i <= 4; i++) {
+    g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, 256); g.stroke();
+    g.beginPath(); g.moveTo(0, i * 64); g.lineTo(256, i * 64); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function addWallTilePlane(cx, cz, w, h, ry, base, line, accent) {
+  const tex = makeWallTileTex(base, line, accent);
+  tex.repeat.set(w / 1.2, h / 0.6);
+  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.28, metalness: 0.06 });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  mesh.position.set(cx, h / 2, cz);
+  mesh.rotation.y = ry;
+  scene.add(mesh);
+  return mesh;
+}
+
+// 大厅与站台墙砖
+addWallTilePlane(0, 11.785, 27.7, 2.3, Math.PI, '#e9e5dc', '#c7c2b7', '#eeeae1');
+addWallTilePlane(-13.785, 0, 23.7, 2.3, Math.PI / 2, '#e9e5dc', '#c7c2b7', '#eeeae1');
+addWallTilePlane(-9.25, -11.785, 9.3, 2.3, 0, '#e9e5dc', '#c7c2b7', '#eeeae1');
+addWallTilePlane(9.25, -11.785, 9.3, 2.3, 0, '#e9e5dc', '#c7c2b7', '#eeeae1');
+addWallTilePlane(13.785, -5.75, 12.4, 2.3, -Math.PI / 2, '#e9e5dc', '#c7c2b7', '#eeeae1');
+addWallTilePlane(13.785, 4.75, 4.4, 2.3, -Math.PI / 2, '#e9e5dc', '#c7c2b7', '#eeeae1');
+addWallTilePlane(13.785, 10.5, 2.9, 2.3, -Math.PI / 2, '#e9e5dc', '#c7c2b7', '#eeeae1');
+addWallTilePlane(-13.785, -16.5, 8.8, 2.3, Math.PI / 2, '#e6e2d9', '#c4bfb4', '#ece8df');
+addWallTilePlane(13.785, -16.5, 8.8, 2.3, -Math.PI / 2, '#e6e2d9', '#c4bfb4', '#ece8df');
+// 厕所墙面瓷砖
+addWallTilePlane(18.5, -2.785, 8.6, 2.2, 0, '#eef3f5', '#c5d1d8', '#e5edf0');
+addWallTilePlane(18.5, 3.985, 8.6, 2.2, Math.PI, '#eef3f5', '#c5d1d8', '#e5edf0');
+addWallTilePlane(22.785, 0.6, 7.0, 2.2, -Math.PI / 2, '#eef3f5', '#c5d1d8', '#e5edf0');
+addWallTilePlane(18.5, 4.815, 8.6, 2.2, 0, '#f5eef2', '#d8c4cf', '#f1e3ea');
+addWallTilePlane(18.5, 11.785, 8.6, 2.2, Math.PI, '#f5eef2', '#d8c4cf', '#f1e3ea');
+addWallTilePlane(22.785, 8.3, 7.3, 2.2, -Math.PI / 2, '#f5eef2', '#d8c4cf', '#f1e3ea');
+// 墙砖装饰腰线
+addBox(27.6, 0.06, 0.02, 0x5d83a0, 0, 2.34, 11.76, 0.35, 0.3);
+addBox(0.02, 0.06, 23.6, 0x5d83a0, -13.76, 2.34, 0, 0.35, 0.3);
+addBox(8.5, 0.06, 0.02, 0x5f9dc4, 18.5, 2.28, -2.76, 0.35, 0.3);
+addBox(8.5, 0.06, 0.02, 0xc78fab, 18.5, 2.28, 4.79, 0.35, 0.3);
+
+// 灯箱广告 / 车站海报
+function addPosterPanel(x, y, z, w, h, ry, title, sub, accent, bg) {
+  const c = document.createElement('canvas');
+  c.width = 768; c.height = 384;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 768, 384);
+  grad.addColorStop(0, bg || '#17202c'); grad.addColorStop(1, '#0c1018');
+  g.fillStyle = grad; g.fillRect(0, 0, 768, 384);
+  g.fillStyle = accent || '#ffd83c'; g.fillRect(0, 0, 22, 384); g.fillRect(0, 0, 768, 10);
+  g.globalAlpha = 0.20; g.fillStyle = accent || '#ffd83c';
+  g.beginPath(); g.arc(610, 210, 150, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+  g.fillStyle = '#ffffff';
+  g.font = '800 58px "PingFang SC","Microsoft YaHei",sans-serif';
+  g.fillText(title, 48, 164);
+  g.fillStyle = accent || '#ffd83c';
+  g.font = '600 31px "PingFang SC","Microsoft YaHei",sans-serif';
+  g.fillText(sub, 48, 232);
+  g.fillStyle = 'rgba(255,255,255,.45)';
+  g.font = '500 20px sans-serif'; g.fillText('CHONGQING STATION · TAOYUAN MRT', 48, 324);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const frame = addBox(w + 0.12, h + 0.12, 0.09, 0x24272d, x, y, z, 0.5, 0.4);
+  if (ry) frame.rotation.y = ry;
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex }));
+  face.position.set(x, y, z);
+  face.rotation.y = ry;
+  face.translateZ(0.052);
+  scene.add(face);
+}
+addPosterPanel(-13.72, 2.25, 3.7, 3.4, 1.7, Math.PI / 2, '桃園機場捷運', 'Taoyuan Airport MRT · M6 / M5 / M4', '#6fcfff');
+addPosterPanel(-13.72, 2.25, -4.2, 3.4, 1.7, Math.PI / 2, '重慶南站', 'Chongqing Station · 板南線 Bannan Line', '#ffd83c');
+addPosterPanel(-9.2, 2.15, -11.72, 3.5, 1.65, 0, '車站資訊圖', 'Station Information & Map', '#ffd83c');
+addPosterPanel(9.2, 2.15, -11.72, 3.5, 1.65, 0, '票價與乘車指南', 'Fares & Travel Guide', '#6fcfff');
+addPosterPanel(-13.72, 2.15, -16.3, 3.4, 1.65, Math.PI / 2, '往 台北車站', 'To Taipei Main Station', '#ffd83c');
+addPosterPanel(13.72, 2.15, -16.3, 3.4, 1.65, -Math.PI / 2, '月台 Platform 1', '重慶南 · 板南線', '#6fcfff');
+
+// 月台玻璃屏蔽门
+const psiGlassMat = new THREE.MeshStandardMaterial({
+  color: 0xbfe6ff, transparent: true, opacity: 0.17, roughness: 0.04,
+  metalness: 0.35, side: THREE.DoubleSide, depthWrite: false
+});
+const psiFrameMat = std(0xb8c2cb, 0.28, 0.7);
+for (let px = -14; px <= 14; px += 2.8) {
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.085, 2.25, 0.085), psiFrameMat);
+  post.position.set(px, 1.125, -21.03); scene.add(post);
+}
+for (let px = -14; px < 14; px += 2.8) {
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(2.64, 2.02, 0.035), psiGlassMat);
+  glass.position.set(px + 1.4, 1.10, -21.03); scene.add(glass);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.64, 0.045, 0.04), std(0xffd24a, 0.4, 0.1));
+  stripe.position.set(px + 1.4, 1.28, -21.01); scene.add(stripe);
+}
+addBox(28, 0.12, 0.14, 0xb8c2cb, 0, 2.26, -21.03, 0.28, 0.7);
+addBox(28, 0.10, 0.18, 0x7f8a93, 0, 0.06, -21.03, 0.4, 0.5);
+
+// 天花板横梁
+for (const bx of [-10, -5, 0, 5, 10]) {
+  addBox(0.26, 0.20, 24, 0x7d8288, bx, 4.48, 0, 0.75);
+}
+for (const bz of [-16.5, -12.5, -8.5]) {
+  addBox(28, 0.18, 0.24, 0x7d8288, 0, 4.49, bz, 0.75);
+}
+
+// 自动售票机
+for (const tz of [-5.6, -4.2]) {
+  addBox(0.78, 1.95, 0.62, 0xd4dbe1, -13.05, 0.975, tz, 0.38, 0.25);
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.42), basic(0x86d8ff));
+  scr.position.set(-12.64, 1.32, tz); scr.rotation.y = Math.PI / 2; scene.add(scr);
+  addBox(0.80, 0.10, 0.64, 0x2c86c7, -13.05, 1.99, tz, 0.4, 0.2);
+  addCollider(-13.45, -12.64, tz - 0.33, tz + 0.33);
+}
+// 垃圾桶
+for (const [tx, tz] of [[-11.4, 5.4], [11.6, 1.8], [0.6, -10.6], [-6.2, -19.8]]) {
+  const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.78, 14), std(0x5f6a72, 0.55, 0.35));
+  bin.position.set(tx, 0.39, tz); scene.add(bin);
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.07, 14), std(0x303840, 0.45, 0.5));
+  lid.position.set(tx, 0.795, tz); scene.add(lid);
+  addCollider(tx - 0.28, tx + 0.28, tz - 0.28, tz + 0.28);
+}
+// 月台长椅
+for (const bz of [-14.2, -18.2]) {
+  addBox(3.2, 0.13, 0.56, 0x3d4f62, -7.2, 0.46, bz, 0.55, 0.15);
+  addBox(3.2, 0.55, 0.12, 0x33465c, -7.2, 0.78, bz - 0.24, 0.55, 0.15);
+  addCollider(-8.8, -5.6, bz - 0.34, bz + 0.34);
+}
+// 月台方向牌
+addSign({
+  x: 0, y: 3.55, z: -11.55, w: 4.0, h: 0.7, rods: [-1.5, 1.5], tw: 720, th: 150,
+  parts: [{ text: '月台 Platform ↓', size: 60, color: '#ffd83c', x: 360, y: 77, align: 'center' }]
+});
+// 站台提示灯箱
+addSign({
+  x: 0, y: 3.25, z: -17.8, w: 5.2, h: 0.72, rods: [-2.0, 2.0], tw: 850, th: 150,
+  parts: [{ text: '列車進站時請勿越過黃線', size: 48, color: '#fff2ce', x: 425, y: 77, align: 'center' }]
+});
 
 /* =====================================================================
    厕所内部：男厕 / 女厕
@@ -713,8 +866,10 @@ function createPerson(opts = {}) {
     m.position.set(x, y, z); m.scale.set(sx, sy, sz); parent.add(m); return m;
   }
 
-  // 骨盆 / 短裤
-  const hips = bx(g, female ? 0.31 : 0.30, 0.22, 0.21, pantsMat, 0, 0.955, 0, 0);
+  // 圆润的骨盆和臀部
+  const hips = ball(g, 0.155, pantsMat, 0, 0.955, 0, female ? 1.03 : 0.98, 0.78, 0.76);
+  const buttL = ball(g, 0.108, pantsMat, -0.078, 0.90, 0.085, 0.95, 1.0, 0.94);
+  const buttR = ball(g, 0.108, pantsMat, 0.078, 0.90, 0.085, 0.95, 1.0, 0.94);
   // 躯干（圆润人体比例）
   cap(g, female ? 0.147 : 0.158, 0.35, shirtMat, 0, 1.235, 0);
   // 肩膀与颈部
@@ -773,8 +928,31 @@ function createPerson(opts = {}) {
     ball(head, 0.06, hairMat, 0.09, 0.135, 0.01, 0.9, 1.0, 0.65);
   }
   if (opts.onesie) {
-    ball(g, 0.085, opts.tailColor ? std(opts.tailColor, 0.85) : hairMat, 0, 0.93, 0.17, 1, 1, 0.9);
+    if (!opts.noTail) ball(g, 0.085, opts.tailColor ? std(opts.tailColor, 0.85) : hairMat, 0, 0.93, 0.17, 1, 1, 0.9);
     bx(g, 0.026, 0.48, 0.012, std(0xfff2c8, 0.85), 0.02, 1.24, -0.148);
+  }
+  if (opts.ponytail) {
+    ball(head, 0.06, hairMat, 0, 0.13, 0.12, 0.95, 0.95, 0.9);
+    cap(head, 0.048, 0.25, hairMat, 0, -0.10, 0.14);
+  }
+  if (opts.headband) {
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.104, 0.012, 6, 18), std(opts.headband, 0.65));
+    band.rotation.x = Math.PI / 2;
+    band.position.set(0, 0.077, 0);
+    band.scale.z = 0.98;
+    head.add(band);
+  }
+  if (opts.sport) {
+    const stripeMat = std(0xf4f4f4, 0.7);
+    bx(g, 0.018, 0.42, 0.012, stripeMat, -0.105, 1.24, -0.145);
+    bx(g, 0.018, 0.42, 0.012, stripeMat, 0.105, 1.24, -0.145);
+    bx(g, 0.016, 0.20, 0.012, stripeMat, -0.19, 1.27, 0);
+    bx(g, 0.016, 0.20, 0.012, stripeMat, 0.19, 1.27, 0);
+  }
+  if (opts.leotard) {
+    const trim = std(0xf2f2f2, 0.7);
+    bx(g, 0.27, 0.03, 0.19, trim, 0, 1.06, 0);
+    bx(g, 0.13, 0.025, 0.02, trim, 0, 1.405, -0.145);
   }
 
   // 正面一条纯粉色遮挡；后面不遮挡
@@ -822,7 +1000,7 @@ function createPerson(opts = {}) {
   const legL = makeLeg(-1), legR = makeLeg(1);
 
   return {
-    group: g, head, hips, armL: armL.shoulder, armR: armR.shoulder,
+    group: g, head, hips, buttL, buttR, armL: armL.shoulder, armR: armR.shoulder,
     elbowL: armL.elbow, elbowR: armR.elbow,
     legL: legL.hip, legR: legR.hip, kneeL: legL.knee, kneeR: legR.knee,
     pantsL: legL.bunched, pantsR: legR.bunched,
@@ -835,8 +1013,7 @@ function setPantsLevel(p, level) {
   level = Math.max(0, Math.min(1, level));
   const down = level > 0.02;
   if (down !== p.pantsDown) {
-    for (const m of p.legMats) m.material = down ? p.skinMat : p.pantsMat;
-    p.hips.material = down ? p.skinMat : p.pantsMat;
+    for (const m of [...p.legMats, p.hips, p.buttL, p.buttR]) m.material = down ? p.skinMat : p.pantsMat;
   }
   p.pantsDown = down;
   p.pantsL.visible = down;
@@ -1020,6 +1197,31 @@ addCrowdPerson(-4.6, 6.6, hallSpots, false, {
   shirt: 0xa9e3c6, pants: 0xa9e3c6, skin: 0xf0c7a4, hair: 0x7dc0a0,
   ears: 'bear', onesie: true, tailColor: 0xd9f5e7, female: true, shoeColor: 0xe4f4ec
 });
+// 更多女性路人：运动服、卫衣、体操服、连体衣等
+addCrowdPerson(-1.8, 3.6, hallSpots, false, {
+  shirt: 0xc84a4a, pants: 0x23262e, skin: 0xf2cdb4, hair: 0x20171a,
+  longHair: true, ponytail: true, female: true, sport: true, headband: 0xffffff, shoeColor: 0xf2f2ee
+});
+addCrowdPerson(6.8, 6.8, hallSpots, false, {
+  shirt: 0xc9b79c, pants: 0x5d5448, skin: 0xf0cbb2, hair: 0x2b1d17,
+  longHair: true, female: true, hoodie: true, shoeColor: 0x2a2a2e
+});
+addCrowdPerson(-6.4, 3.2, hallSpots, false, {
+  shirt: 0x9f8fe8, pants: 0x9f8fe8, skin: 0xf4d4ba, hair: 0x1b1719,
+  longHair: true, ponytail: true, female: true, leotard: true, shoeColor: 0xf4e9f2
+});
+addCrowdPerson(1.6, 8.0, hallSpots, false, {
+  shirt: 0x2fa6a0, pants: 0x2c3440, skin: 0xd9a77f, hair: 0x18181e,
+  ponytail: true, female: true, sport: true, headband: 0xffffff, shoeColor: 0xf0f0ec
+});
+addCrowdPerson(-9.0, 7.4, hallSpots, false, {
+  shirt: 0xe6a7c4, pants: 0x3c3548, skin: 0xf2cdb4, hair: 0x231a17,
+  longHair: true, female: true, hoodie: true, shoeColor: 0xe9e9e4
+});
+addCrowdPerson(9.4, 0.6, hallSpots, false, {
+  shirt: 0xd9d9de, pants: 0x4b4f5a, skin: 0xeac7b2, hair: 0x171719,
+  longHair: true, female: true, hoodie: true, shoeColor: 0x2c2c30
+});
 
 function pickNewTarget(npc) {
   for (let tries = 0; tries < 12; tries++) {
@@ -1097,6 +1299,21 @@ makeScripted({
   path: [[9.6, 8.0], [12.7, 8.0], [14.9, 8.0], [16.8, 8.0], [18.4, 6.9], [18.9, 6.45], [20.35, 6.45], [21.1, 6.45]],
   use: { type: 'squat', x: 21.55, z: 6.45, standX: 20.35, standZ: 6.45, yaw: Math.PI / 2 }
 });
+// 更多上厕所的剧情人物，提高上厕所出现频率
+const scriptedFemale2 = makeScripted({
+  name: '女厕蹲厕2', kind: 'squat', useDur: 20,
+  person: { shirt: 0xc84a4a, pants: 0x252a33, skin: 0xf2cdb4, hair: 0x20171a, longHair: true, ponytail: true, female: true, sport: true, headband: 0xffffff, shoeColor: 0xf2f2ee },
+  path: [[8.8, 7.9], [12.7, 8.0], [14.9, 8.0], [16.8, 8.0], [18.3, 9.2], [18.9, 10.0], [20.35, 10.0], [21.1, 10.0]],
+  use: { type: 'squat', x: 21.55, z: 10.0, standX: 20.35, standZ: 10.0, yaw: Math.PI / 2 }
+});
+const scriptedMale2 = makeScripted({
+  name: '男厕蹲厕2', kind: 'squat', useDur: 20,
+  person: { shirt: 0x3b4a6b, pants: 0x2a2d35, skin: 0xd9a77f, hair: 0x1a1616, hoodie: true, shoeColor: 0x2c2c30 },
+  path: [[8.8, 1.5], [12.7, 1.5], [14.8, 1.5], [17.0, 1.8], [18.1, 2.0], [18.9, 2.0], [20.35, 2.0], [21.1, 2.0]],
+  use: { type: 'squat', x: 21.55, z: 2.0, standX: 20.35, standZ: 2.0, yaw: Math.PI / 2 }
+});
+scriptedFemale2.state = 'wait'; scriptedFemale2.waitT = 7;
+scriptedMale2.state = 'wait'; scriptedMale2.waitT = 12;
 
 function updateScripted(dt) {
   for (const s of scripted) {
@@ -1116,7 +1333,7 @@ function updateScripted(dt) {
           s.state = 'use'; s.useT = 0; s.streamAcc = 0;
           s.spokenStart = false; s.spokenEnd = false; s.soundStarted = false;
         } else if (s.dir === -1 && s.idx === 0) {
-          s.state = 'wait'; s.waitT = 2.5 + Math.random() * 3;
+          s.state = 'wait'; s.waitT = 1.2 + Math.random() * 2.2;
         } else {
           s.idx += s.dir;
         }
