@@ -180,48 +180,18 @@ function addSign(x, y, z, w, h, ry, title, sub, color) {
   m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); return m;
 }
 
-/* ---------- 只保留地面和必要灯光 ---------- */
-const floorTex = makeTileTex('#cfd9db', '#8c9ba0', '#dae4e5');
-addFloor(0, 0, 40, 40, floorTex, 20, 20, 0, 0.36);
+/* ---------- 场景物体全部删除：只保留女生、灯光和上厕所代码 ---------- */
 scene.add(new THREE.HemisphereLight(0xfff7ec, 0x5b6470, 1.4));
-scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+scene.add(new THREE.AmbientLight(0xffffff, 0.5));
 const dir = new THREE.DirectionalLight(0xfff8ee, 0.8); dir.position.set(3, 10, 6); scene.add(dir);
 for (const [lx, lz, inten] of [[-7, -5, 30], [7, -5, 30], [0, 0, 34], [-7, 5, 30], [7, 5, 30]]) {
   const pl = new THREE.PointLight(0xfff1dc, inten, 16, 1.6); pl.position.set(lx, 3.5, lz); scene.add(pl);
 }
-
-/* ---------- 蹲便器：15 个，开放式 ---------- */
+// 只保留 15 个蹲位的坐标数据，模型和地面全部删除
 const panXs = [-8, -4, 0, 4, 8];
 const panZs = [-6.4, -1.4, 3.6];
 const pans = [];
-function addSquatPan(x, z) {
-  const g = new THREE.Group();
-  g.position.set(x, 0, z);
-  g.rotation.y = Math.PI / 2;
-  const white = std(0xf4f6f6, 0.28, 0.05);
-  const rim = std(0xe6ebeb, 0.35, 0.05);
-  const outer = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.09, 0.62), rim); outer.position.y = 0.045; g.add(outer);
-  const outer2 = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.11, 0.70), white); outer2.position.y = 0.055; g.add(outer2);
-  const inner = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.025, 0.34), std(0x6f8792, 0.4)); inner.position.y = 0.10; g.add(inner);
-  const hood = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.44), white); hood.position.set(0.46, 0.10, 0); g.add(hood);
-  for (const sz of [-0.38, 0.38]) {
-    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.035, 0.13), std(0x8d989e, 0.72, 0.1));
-    pad.position.set(-0.02, 0.055, sz); g.add(pad);
-    for (let i = -2; i <= 2; i++) {
-      const line = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.008, 0.10), std(0x5d686e, 0.9));
-      line.position.set(i * 0.07, 0.076, sz); g.add(line);
-    }
-  }
-  const drain = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.02, 14), std(0x4d5c65, 0.35, 0.6));
-  drain.position.set(-0.36, 0.106, 0); g.add(drain);
-  // 冲水管
-  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.55, 8), std(0xaeb8bf, 0.3, 0.65));
-  pipe.position.set(0.50, 0.30, 0); g.add(pipe);
-  scene.add(g);
-  addCollider(x - 0.40, x + 0.40, z - 0.56, z + 0.56);
-  pans.push({ x, z, index: pans.length });
-}
-for (const z of panZs) for (const x of panXs) addSquatPan(x, z);
+for (const z of panZs) for (const x of panXs) pans.push({ x, z, index: pans.length });
 
 function createPerson(opts = {}) {
   const g = new THREE.Group();
