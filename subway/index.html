@@ -852,6 +852,7 @@ function createPerson(opts = {}) {
   const lipMat = std(0x9c5b55, 0.8);
   const shoeMat = std(opts.shoeColor || 0x14151a, 0.72);
   const female = !!opts.female;
+  const underwearMat = std(0x1d2330, 0.86);
 
   function bx(parent, w, h, d, mat, x, y, z) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
@@ -1005,7 +1006,7 @@ function createPerson(opts = {}) {
     legL: legL.hip, legR: legR.hip, kneeL: legL.knee, kneeR: legR.knee,
     pantsL: legL.bunched, pantsR: legR.bunched,
     legMats: [legL.thigh, legL.shin, legR.thigh, legR.shin],
-    skinMat, pantsMat, censor,
+    skinMat, pantsMat, underwearMat, censor,
     phase: Math.random() * 6, mode: 'idle', pantsDown: false
   };
 }
@@ -1013,7 +1014,8 @@ function setPantsLevel(p, level) {
   level = Math.max(0, Math.min(1, level));
   const down = level > 0.02;
   if (down !== p.pantsDown) {
-    for (const m of [...p.legMats, p.hips, p.buttL, p.buttR]) m.material = down ? p.skinMat : p.pantsMat;
+    for (const m of p.legMats) m.material = down ? p.skinMat : p.pantsMat;
+    for (const m of [p.hips, p.buttL, p.buttR]) m.material = down ? p.underwearMat : p.pantsMat;
   }
   p.pantsDown = down;
   p.pantsL.visible = down;
@@ -1376,15 +1378,11 @@ function updateScripted(dt) {
     if (!s.spokenEnd && st.stage === 'standup') {
       s.spokenEnd = true;
       stopWaterSound();
-      playFlush();
-      speakOver(s.name.indexOf('男') === 0 ? '男厕蹲厕：冲水中…' : '女厕蹲厕：冲水中…', 2.0);
+      speakOver(s.name.indexOf('男') === 0 ? '男厕蹲厕：起身了…' : '女厕蹲厕：起身了…', 2.0);
     }
     if (s.useT >= s.useDur) {
       stopWaterSound();
-      if (!s.spokenEnd) {
-        s.spokenEnd = true;
-        playFlush();
-      }
+      if (!s.spokenEnd) s.spokenEnd = true;
       speakOver(s.name.indexOf('男') === 0 ? '男厕蹲厕：舒服了～' : '女厕蹲厕：轻松多了～', 2.2);
       setPantsDown(s.p, false);
       s.x = s.use.standX; s.z = s.use.standZ;
@@ -1510,7 +1508,7 @@ function startWaterSound(duration = 4) {
     hp.type = 'highpass'; hp.frequency.value = 380;
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-    gain.gain.linearRampToValueAtTime(0.034, ctx.currentTime + 0.35);
+    gain.gain.linearRampToValueAtTime(0.095, ctx.currentTime + 0.35);
     src.connect(bp); bp.connect(hp); hp.connect(gain); gain.connect(ctx.destination);
     src.start();
     streamNode = src;
@@ -1617,11 +1615,10 @@ function updateToiletUse(dt) {
   if (!u.flushed && st.stage === 'standup') {
     u.flushed = true;
     stopWaterSound();
-    playFlush();
   }
   if (u.t >= u.dur) {
     stopWaterSound();
-    if (!u.flushed) { u.flushed = true; playFlush(); }
+    if (!u.flushed) u.flushed = true;
     speakOver('舒服了～', 2.5);
     player.yaw = u.ret.yaw; player.pitch = u.ret.pitch;
     player.usingToilet = null;
