@@ -983,6 +983,17 @@ function createPerson(opts = {}) {
     bx(g, 0.13, 0.025, 0.02, trim, 0, 1.405, -0.145);
   }
 
+  // 原来的纯粉色遮挡（只遮正面一小条）
+  const censor = new THREE.Group();
+  const frontCensor = new THREE.Mesh(
+    new THREE.BoxGeometry(0.29, 0.115, 0.035),
+    new THREE.MeshBasicMaterial({ color: 0xff7fbe })
+  );
+  frontCensor.position.set(0, 0.862, -0.158);
+  censor.add(frontCensor);
+  censor.visible = false;
+  g.add(censor);
+
   function makeArm(side) {
     const shoulder = new THREE.Group();
     shoulder.position.set(side * (female ? 0.19 : 0.215), 1.43, 0);
@@ -1022,7 +1033,7 @@ function createPerson(opts = {}) {
     legL: legL.hip, legR: legR.hip, kneeL: legL.knee, kneeR: legR.knee,
     pantsL: legL.bunched, pantsR: legR.bunched,
     legMats: [legL.thigh, legL.shin, legR.thigh, legR.shin],
-    skinMat, pantsMat, underwearMat,
+    skinMat, pantsMat, underwearMat, censor,
     phase: Math.random() * 6, mode: 'idle', pantsDown: false
   };
 }
@@ -1036,6 +1047,7 @@ function setPantsLevel(p, level) {
   p.pantsDown = down;
   p.pantsL.visible = down;
   p.pantsR.visible = down;
+  p.censor.visible = level > 0.12;
   const y = 0.20 + (-0.34 - 0.20) * level;
   p.pantsL.position.y = y;
   p.pantsR.position.y = y;
